@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>메모 관리</title>
+<style>
+  body { font-family: "Malgun Gothic", sans-serif; background: #FFFBF2; color: #5A3A1A; max-width: 480px; margin: 0 auto; padding: 16px; }
+  section { background: white; border: 2px solid #FFDFB0; border-radius: 18px; padding: 14px; margin: 12px 0; }
+  h2 { font-size: 17px; margin: 0 0 10px; }
+  input, textarea, button { font: inherit; font-size: 16px; padding: 9px 12px; border-radius: 12px; border: 1px solid #FFD9A0; box-sizing: border-box; }
+  input, textarea { width: 100%; margin-bottom: 8px; }
+  button { background: #FFE9CC; color: #7A4B1E; cursor: pointer; }
+  .row { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 0; border-top: 1px solid #FFEFD8; }
+  #code { font-size: 22px; font-weight: bold; margin-top: 10px; user-select: all; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<h1>☀️ 메모 관리</h1>
+<p id="status">확인하는 중...</p>
+<button id="login" hidden>구글로 로그인</button>
+<button id="logout" hidden>로그아웃</button>
+
+<main id="main" hidden>
+  <section>
+    <h2>공간 이름</h2>
+    <input id="space" value="me" autocapitalize="off">
+    <small>영어 소문자와 숫자만. 사람마다 다르게 정해요.</small>
+  </section>
+  <section>
+    <h2>특별 코드</h2>
+    <button id="make">코드 만들기 (3일, 1회용)</button>
+    <div id="code"></div>
+  </section>
+  <section>
+    <h2>메시지 보내기</h2>
+    <textarea id="text" rows="3" maxlength="300"></textarea>
+    <button id="send">보내기</button>
+    <div id="messages"></div>
+  </section>
+  <section>
+    <h2>연결된 기기 (전체)</h2>
+    <div id="devices"></div>
+  </section>
+</main>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged }
+  from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { getFirestore, collection, doc, setDoc, addDoc, deleteDoc, getDocs, query, orderBy, limit, Timestamp, serverTimestamp }
+  from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+const app = initializeApp({
+  apiKey: "AIzaSyDgwhiBfayt18a7P-_bWjo01DS2TvDulN8",
+  authDomain: "my-sun-note.firebaseapp.com",
+  projectId: "my-sun-note",
+  storageBucket: "my-sun-note.firebasestorage.app",
+  messagingSenderId: "1063834755268",
+  appId: "1:1063834755268:web:ea870f5c21a4a5e7c0a991"
+});
+const auth = getAuth(app);
+const db = getFirestore(app);
+const $ = id => document.getElementById(id);
+const say = text => { $("status").textContent = text; };
+
+function getSpace() {
+  const name = $("space").value.trim();
+  if (!/^[a-z0-9]{2,20}$/.test(name)) throw new Error("공간 이름은 영어 소문자와 숫자 2~20자로 적어 주세요.");
+  return name;
+}
+function newCode() {
+  const letters = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  const bytes = crypto.getRandomValues(new Uint8Array(12));
+  return Array.from(bytes, b => letters[b % 32]).join("").match(/.{4}/g).join("-");
+}
+function addRow(parent, text, button) {
+  const row = document.createElement("div");
+  row.className = "row";
+  const span = document.createElement("span");
+  span.textContent = text;
+  row.append(span);
+  if (button) row.append(button);
+  parent.append(row);
+}
+async function run(action) {
+  try { await action(); }
+  catch (e) {
+    say(e.code === "permission-denied"
+      ? "권한이 없어요. 로그인한 계정과 보안 규칙의 이메일을 확인해 주세요."
+      : "오류: " + (e.code || e.message));
+  }
+}
+async function loadDevices() {
+  const list = await getDocs(collection(db, "devices"));
+  $("devices").replaceChildren();
+  if (list.empty) addRow($("devices"), "아직 연결된 기기가 없어요.");
+  list.forEach(d => {
+    const b = document.createElement("button");
+    b.textContent = "연결 끊기";
+    b.onclick = () => run(async () => {
+      if (!confirm("이 기기의 연결을 끊을까요?")) return;
+      await deleteDoc(d.ref);
+      await loadDevices();
+    });
+    addRow($("devices"), `${d.data().space} · ${d.data().name || "이름 없음"}`, b);
+  });
+}
+async function loadMessages() {
+  const list = await getDocs(query(collection(db, "spaces", getSpace(), "messages"), orderBy("createdAt", "desc"), limit(10)));
+  $("messages").replaceChildren();
+  list.forEach(d => addRow($("messages"), `${d.data().readAt ? "읽음" : "안 읽음"} · ${d.data().text}`));
+}
+
+$("login").onclick = () => run(() => signInWithPopup(auth, new GoogleAuthProvider()));
+$("logout").onclick = () => run(() => signOut(auth));
+$("space").onchange = () => run(loadMessages);
+$("make").onclick = () => run(async () => {
+  const code = newCode();
+  await setDoc(doc(db, "invites", code), {
+    space: getSpace(), usedBy: "", createdAt: serverTimestamp(),
+    expiresAt: Timestamp.fromMillis(Date.now() + 3 * 24 * 60 * 60 * 1000)
+  });
+  $("code").textContent = code;
+  say("코드를 만들었어요.");
+});
+$("send").onclick = () => run(async () => {
+  const text = $("text").value.trim();
+  if (!text) return;
+  await addDoc(collection(db, "spaces", getSpace(), "messages"), { text, createdAt: serverTimestamp(), readAt: null });
+  $("text").value = "";
+  say("보냈어요!");
+  await loadMessages();
+});
+
+onAuthStateChanged(auth, user => run(async () => {
+  $("login").hidden = !!user;
+  $("logout").hidden = !user;
+  $("main").hidden = true;
+  if (!user) { say("로그인해 주세요."); return; }
+  await loadDevices();
+  await loadMessages();
+  $("main").hidden = false;
+  say("관리자로 로그인했어요.");
+}));
+</script>
+</body>
+</html>
