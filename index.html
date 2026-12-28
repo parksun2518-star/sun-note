@@ -100,6 +100,11 @@
   .acts .main { flex: 1; }
   #clear { min-height: 44px; background: transparent; padding: 4px 8px; margin: -8px 0 8px -8px; }
 
+  #linkOpen { display: block; margin: 30px auto 0; background: transparent; color: var(--soft); text-decoration: underline; text-underline-offset: 4px; font-size: 15px; }
+  #linkSheet ol { margin: 0; padding-left: 22px; }
+  #linkSheet li { margin-bottom: 4px; }
+  #linkCode { margin: 14px 0 8px; padding: 16px 8px; text-align: center; background: white; border: 2px solid var(--cLine); border-radius: 18px; font-size: clamp(20px, 6.6vw, 27px); font-weight: 700; letter-spacing: 1px; color: var(--strong); min-height: 70px; user-select: all; -webkit-user-select: all; }
+  #linkNote { font-size: 14px; color: var(--soft); margin-bottom: 14px; }
   #toast { position: fixed; z-index: 3; left: 50%; transform: translateX(-50%); bottom: calc(20px + env(safe-area-inset-bottom)); display: flex; align-items: center; gap: 6px; width: max-content; max-width: calc(100% - 32px); background: #3A2208; color: white; border-radius: 16px; padding: 5px 6px 5px 18px; }
   #toast button { background: transparent; color: #FFD98A; font-weight: bold; flex: none; }
 </style>
@@ -114,7 +119,7 @@
 <section id="join" hidden>
   <svg aria-hidden="true"><use href="#sun"/></svg>
   <h2>처음 한 번만 연결해요</h2>
-  <p>받은 연결 코드를 넣어 주세요.</p>
+  <p>받은 연결 코드를 넣어 주세요.<br>노트북 비서의 ⋯ 메뉴에서도 만들 수 있어요.</p>
   <input id="code" placeholder="ABCD-EFGH-JKLM" aria-label="연결 코드" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" maxlength="24">
   <button id="connect" class="main">연결하기</button>
 </section>
@@ -141,6 +146,7 @@
   </div>
   <div id="list"></div>
   <details id="doneBox"><summary id="doneHead">완료한 일</summary><div id="doneList" class="card done"></div></details>
+  <button type="button" id="linkOpen">노트북 연결하기</button>
 </main>
 
 <dialog id="sheet" aria-labelledby="sheetHead">
@@ -158,6 +164,16 @@
       <button class="main">저장</button>
     </div>
   </form>
+</dialog>
+<dialog id="linkSheet" aria-labelledby="linkHead">
+  <h2 id="linkHead">노트북 연결하기</h2>
+  <ol>
+    <li>노트북에서 비서를 켜고 태양을 눌러요.</li>
+    <li>메모 적는 칸에 이 코드를 넣고 Enter를 눌러요.</li>
+  </ol>
+  <p id="linkCode" aria-live="polite"></p>
+  <p id="linkNote"></p>
+  <div class="acts"><button type="button" id="linkNew">새 코드</button><button type="button" id="linkClose" class="main">닫기</button></div>
 </dialog>
 <div id="toast" role="status" hidden><span id="toastText"></span><button id="undo">되돌리기</button></div>
 
@@ -224,6 +240,7 @@ async function fail(e, joining) {
     if (device.exists()) { say("저장하거나 불러오지 못했어요. 잠시 뒤에 다시 해 주세요."); return; }
   } catch { return; }
   stops.forEach(stop => stop()); stops = []; space = "";
+  $("linkSheet").close(); $("sheet").close();
   show(false);
   say("연결이 끊겼어요. 새 코드를 넣어 주세요.");
 }
@@ -390,6 +407,36 @@ $("form").onsubmit = e => {
   $("title").value = $("due").value = $("time").value = "";
   drawWhen();
 };
+
+/* ---------- 다른 기기를 연결할 코드: 10분 동안 한 번만 쓸 수 있음 ---------- */
+let codeTimer = 0;
+async function makeCode() {
+  $("linkNew").disabled = true;
+  $("linkCode").textContent = "···";
+  $("linkNote").textContent = "코드를 만들고 있어요.";
+  clearTimeout(codeTimer);
+  try {
+    if (!navigator.onLine) throw new Error("인터넷이 연결되면 만들 수 있어요.");
+    const letters = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+    const code = Array.from(crypto.getRandomValues(new Uint8Array(12)), b => letters[b % 32]).join("").match(/.{4}/g).join("-");
+    const until = new Date(Date.now() + 10 * 60 * 1000);
+    // 인터넷이 안 되면 답이 오지 않으므로 12초까지만 기다림
+    await Promise.race([setDoc(doc(db, "invites", code), { space, usedBy: "", createdAt: serverTimestamp(), expiresAt: until }),
+      new Promise((_, no) => setTimeout(() => no(new Error("인터넷이 잘 안 되는 것 같아요. 잠시 뒤에 새 코드를 눌러 주세요.")), 12000))]);
+    $("linkCode").textContent = code;
+    $("linkNote").textContent = `${pad(until.getHours())}:${pad(until.getMinutes())}까지 한 번만 쓸 수 있어요. 다른 사람에게 보여 주지 마세요.`;
+    codeTimer = setTimeout(() => { $("linkCode").textContent = "시간이 지났어요"; $("linkNote").textContent = "새 코드를 눌러 주세요."; }, 10 * 60 * 1000);
+  } catch (e) {
+    $("linkCode").textContent = "";
+    $("linkNote").textContent = e.code ? "코드를 만들지 못했어요. 휴대폰 시간이 맞는지 보고 다시 해 주세요." : e.message;
+    if (e.code === "permission-denied") fail(e);
+  }
+  $("linkNew").disabled = false;
+}
+$("linkOpen").onclick = () => { $("linkSheet").showModal(); makeCode(); };
+$("linkNew").onclick = makeCode;
+$("linkClose").onclick = () => $("linkSheet").close();
+$("linkSheet").onclick = e => { if (e.target === $("linkSheet")) $("linkSheet").close(); };
 
 /* ---------- 연결 ---------- */
 async function open() {
