@@ -78,6 +78,9 @@
   .done .text small { text-decoration: none; display: inline-block; width: 100%; }
   .star { flex: none; width: 48px; min-height: 56px; padding: 0; font-size: 21px; color: var(--cSub); }
   .star[aria-pressed=true] { color: #E89A00; }
+  .star { width: 42px; }
+  .del { flex: none; width: 46px; min-height: 56px; padding: 0 4px 0 0; display: grid; place-items: center; }
+  .del svg { width: 15px; height: 15px; stroke: #D93025; stroke-width: 3; stroke-linecap: round; }
   .empty { text-align: center; padding: 38px 16px; color: var(--soft); }
   .empty b { display: block; color: var(--cText); font-size: 18px; }
   #doneBox { margin-top: 24px; }
@@ -95,7 +98,6 @@
   .two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
   .acts { display: flex; gap: 8px; margin-top: 6px; }
   .acts .main { flex: 1; }
-  #erase { background: transparent; color: var(--late); }
   #clear { min-height: 44px; background: transparent; padding: 4px 8px; margin: -8px 0 8px -8px; }
 
   #toast { position: fixed; z-index: 3; left: 50%; transform: translateX(-50%); bottom: calc(20px + env(safe-area-inset-bottom)); display: flex; align-items: center; gap: 6px; width: max-content; max-width: calc(100% - 32px); background: #3A2208; color: white; border-radius: 16px; padding: 5px 6px 5px 18px; }
@@ -107,7 +109,7 @@
   <circle cx="50" cy="50" r="43" fill="none" stroke="#FFB400" stroke-width="10" stroke-linecap="round" stroke-dasharray="2 14.9"/>
   <circle cx="50" cy="50" r="37" fill="#FFC94D"/><ellipse cx="38.5" cy="45.5" rx="4.5" ry="5.5" fill="#5A3A1A"/><ellipse cx="61.5" cy="45.5" rx="4.5" ry="5.5" fill="#5A3A1A"/>
   <ellipse cx="28.5" cy="57" rx="6.5" ry="4" fill="#FF9A8A"/><ellipse cx="71.5" cy="57" rx="6.5" ry="4" fill="#FF9A8A"/><path d="M41 58Q50 70 59 58" fill="none" stroke="#8A3B2E" stroke-width="3"/>
-</symbol></svg>
+</symbol><symbol id="x" viewBox="0 0 16 16"><path d="M2 2l12 12M14 2L2 14"/></symbol></svg>
 
 <section id="join" hidden>
   <svg aria-hidden="true"><use href="#sun"/></svg>
@@ -152,7 +154,6 @@
     <button type="button" id="clear">날짜와 시간 지우기</button>
     <label>반복<select id="eRule"><option value="">반복 없음</option><option value="D">매일</option><option value="W">매주</option><option value="M">매월</option></select></label>
     <div class="acts">
-      <button type="button" id="erase">지우기</button>
       <button type="button" id="close">닫기</button>
       <button class="main">저장</button>
     </div>
@@ -295,13 +296,19 @@ function ruleName(rule) {
   if (/^W[0-6]$/.test(rule)) return `매주 ${WEEK[rule[1]]}요일`;
   return /^M\d+$/.test(rule) ? `매월 ${rule.slice(1)}일` : "";
 }
+function delButton(t) {
+  const b = el("button", { type: "button", className: "del", "aria-label": `${t.title} 지우기`, onclick: () => erase(t) });
+  b.innerHTML = '<svg aria-hidden="true"><use href="#x"/></svg>';
+  return b;
+}
 function rowOf(t, showDay) {
   const info = t.done ? t.doneAt.slice(5, 16).replace("-", "/") + " 완료"
     : [showDay && t.due ? shortDay(t.due) : "", t.time, ruleName(t.rule || "")].filter(Boolean).join(" · ");
   return el("div", { className: "row" },
     el("button", { type: "button", className: "check", role: "checkbox", "aria-checked": String(t.done), "aria-label": `${t.title} 완료`, onclick: () => toggle(t) }, el("i")),
     el("button", { type: "button", className: "text", onclick: () => edit(t) }, t.title, ...(info ? [el("small", { textContent: info })] : [])),
-    ...(t.done ? [] : [el("button", { type: "button", className: "star", "aria-pressed": String(!!t.star), "aria-label": `${t.title} 중요`, textContent: t.star ? "★" : "☆", onclick: () => change(t.id, { star: !t.star }) })]));
+    ...(t.done ? [] : [el("button", { type: "button", className: "star", "aria-pressed": String(!!t.star), "aria-label": `${t.title} 중요`, textContent: t.star ? "★" : "☆", onclick: () => change(t.id, { star: !t.star }) })]),
+    delButton(t));
 }
 function draw() {
   const now = today(), next = after(1), d = new Date();
@@ -344,7 +351,6 @@ function edit(t) {
 $("close").onclick = () => $("sheet").close();
 $("sheet").onclick = e => { if (e.target === $("sheet")) $("sheet").close(); };
 $("clear").onclick = () => { $("eDue").value = $("eTime").value = $("eRule").value = ""; };
-$("erase").onclick = () => { $("sheet").close(); erase(editing); };
 $("editForm").onsubmit = e => {
   e.preventDefault();
   const t = editing, v = { title: $("eTitle").value.trim(), time: $("eTime").value, due: $("eDue").value, rule: $("eRule").value };
