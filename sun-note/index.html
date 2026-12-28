@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="해님 메모">
+<title>해님 메모</title>
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#FFFBF2">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" sizes="180x180" href="icon-180.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<style>
+  body { font-family: "Malgun Gothic", sans-serif; background: #FFFBF2; color: #5A3A1A; max-width: 480px; margin: 0 auto; padding: 16px; }
+  section, .msg { background: white; border: 2px solid #FFDFB0; border-radius: 18px; padding: 14px; margin: 12px 0; }
+  .msg { background: #FFF3D6; white-space: pre-wrap; }
+  h2 { font-size: 16px; color: #E08A00; margin: 0 0 6px; }
+  input, button { font: inherit; font-size: 16px; padding: 9px 12px; border-radius: 12px; border: 1px solid #FFD9A0; box-sizing: border-box; }
+  input { background: white; color: inherit; }
+  #title, #code { width: 100%; margin-bottom: 8px; }
+  button { background: #FFE9CC; color: #7A4B1E; cursor: pointer; }
+  .line { display: flex; gap: 6px; flex-wrap: wrap; }
+  .row { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-top: 1px solid #FFEFD8; }
+  .row div { flex: 1; overflow-wrap: anywhere; }
+  .row small { display: block; color: #A08868; }
+  .row small.late { color: #E0524A; }
+  .row input { width: 22px; height: 22px; }
+  .done { color: #A08868; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<h1>☀️ 해님 메모</h1>
+<p id="status">여는 중...</p>
+
+<section id="join" hidden>
+  <h2>처음 한 번만 연결해요</h2>
+  <input id="code" placeholder="특별 코드" autocomplete="off" autocapitalize="characters">
+  <button id="connect">연결하기</button>
+</section>
+
+<main id="main" hidden>
+  <div id="messages"></div>
+  <section>
+    <input id="title" placeholder="할 일이나 메모" maxlength="200">
+    <div class="line">
+      <input id="due" type="date" aria-label="날짜">
+      <input id="time" type="time" aria-label="시간">
+      <button id="add">추가</button>
+    </div>
+  </section>
+  <section><h2>할 일</h2><div id="list"></div></section>
+  <section><h2>최근 완료</h2><div id="doneList"></div></section>
+</main>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { disableNetwork, enableNetwork, initializeFirestore, persistentLocalCache, collection, doc, getDoc, setDoc, updateDoc, writeBatch, onSnapshot, query, where, serverTimestamp }
+  from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+// "note" 이름을 따로 써서 관리 페이지 로그인과 섞이지 않게 함
+const app = initializeApp({
+  apiKey: "AIzaSyDgwhiBfayt18a7P-_bWjo01DS2TvDulN8",
+  authDomain: "my-sun-note.firebaseapp.com",
+  projectId: "my-sun-note",
+  storageBucket: "my-sun-note.firebasestorage.app",
+  messagingSenderId: "1063834755268",
+  appId: "1:1063834755268:web:ea870f5c21a4a5e7c0a991"
+}, "note");
+const auth = getAuth(app);
+const db = initializeFirestore(app, { localCache: persistentLocalCache() });
+const $ = id => document.getElementById(id);
+const say = text => { $("status").textContent = text; };
+const pad = (n, size = 2) => String(n).padStart(size, "0");
+const dayText = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const stamp = d => `${dayText(d)} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+let space = "";
+
+function fail(e) {
+  say(e.code === "permission-denied"
+    ? "연결할 수 없어요. 코드가 틀렸거나 이미 썼거나 기한이 지났을 수 있어요."
+    : "오류: " + (e.code || e.message));
+}
+function taskRef(id) { return doc(db, "spaces", space, "tasks", id); }
+function change(id, data) {
+  updateDoc(taskRef(id), { ...data, updatedAt: serverTimestamp() }).catch(fail);
+}
+function create(data) {
+  const now = new Date();
+  const id = crypto.randomUUID();
+  const made = stamp(now).replace(/\D/g, "") + pad(now.getMilliseconds(), 3);
+  setDoc(taskRef(id), {
+    id, made, title: "", due: "", time: "", rule: "", star: false,
+    done: false, doneAt: "", deleted: false, ...data, updatedAt: serverTimestamp()
+  }).catch(fail);
+}
+function nextDay(rule, from) {
+  const d = new Date(from);
+  for (let i = 0; i < 400; i++) {
+    d.setDate(d.getDate() + 1);
+    const n = Number(rule.slice(1));
+    const last = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
+    if (rule === "D" || (rule[0] === "W" && d.getDay() === n) ||
+        (rule[0] === "M" && d.getDate() === Math.min(n, last))) break;
+  }
+  return dayText(d);
+}
+function toggle(t) {
+  if (t.done) { change(t.id, { done: false, doneAt: "" }); return; }
+  const doneAt = stamp(new Date());
+  if (!t.rule) { change(t.id, { done: true, doneAt }); return; }
+  create({ title: t.title, due: t.due, time: t.time, done: true, doneAt });
+  const today = dayText(new Date());
+  const base = t.due > today ? t.due : today;
+  change(t.id, { due: nextDay(t.rule, base + "T00:00:00") });
+}
+function addRow(parent, t) {
+  const row = document.createElement("div");
+  row.className = "row";
+  const check = document.createElement("input");
+  check.type = "checkbox";
+  check.checked = t.done;
+  check.setAttribute("aria-label", "완료");
+  check.onchange = () => toggle(t);
+  const text = document.createElement("div");
+  text.textContent = (t.star ? "★ " : "") + t.title;
+  if (t.done) text.className = "done";
+  const info = t.done ? t.doneAt.slice(5, 16) : [t.due.slice(5).replace("-", "/"), t.time, t.rule ? "반복" : ""].filter(Boolean).join(" ");
+  if (info) {
+    const small = document.createElement("small");
+    small.textContent = info;
+    if (!t.done && t.due && t.due < dayText(new Date())) { small.className = "late"; small.textContent += " · 지났어요"; }
+    text.append(small);
+  }
+  const del = document.createElement("button");
+  del.textContent = "×";
+  del.setAttribute("aria-label", "지우기");
+  del.onclick = () => { if (confirm("지울까요?")) change(t.id, { deleted: true }); };
+  row.append(check, text, del);
+  parent.append(row);
+}
+function draw(tasks) {
+  const live = tasks.filter(t => !t.deleted);
+  const key = t => (t.due || "9999") + (t.time || "99") + t.made;
+  const todo = live.filter(t => !t.done).sort((a, b) => (b.star - a.star) || (key(a) < key(b) ? -1 : 1));
+  const done = live.filter(t => t.done).sort((a, b) => (a.doneAt < b.doneAt ? 1 : -1)).slice(0, 10);
+  $("list").replaceChildren();
+  $("doneList").replaceChildren();
+  todo.forEach(t => addRow($("list"), t));
+  done.forEach(t => addRow($("doneList"), t));
+  if (!todo.length) $("list").textContent = "남은 일이 없어요!";
+  if (!done.length) $("doneList").textContent = "아직 없어요.";
+}
+function drawMessages(docs) {
+  $("messages").replaceChildren();
+  docs.forEach(d => {
+    const box = document.createElement("div");
+    box.className = "msg";
+    box.textContent = d.data().text + "\n";
+    const ok = document.createElement("button");
+    ok.textContent = "읽었어요";
+    ok.onclick = () => updateDoc(d.ref, { readAt: serverTimestamp() }).catch(fail);
+    box.append(ok);
+    $("messages").append(box);
+  });
+}
+async function open() {
+  const device = await getDoc(doc(db, "devices", auth.currentUser.uid));
+  if (!device.exists()) { $("join").hidden = false; say(""); return; }
+  space = device.data().space;
+  $("join").hidden = true;
+  $("main").hidden = false;
+  say("");
+  onSnapshot(collection(db, "spaces", space, "tasks"), s => draw(s.docs.map(d => d.data())), fail);
+  onSnapshot(query(collection(db, "spaces", space, "messages"), where("readAt", "==", null)), s => drawMessages(s.docs), fail);
+}
+
+document.addEventListener("visibilitychange", async () => {
+  if (document.visibilityState !== "visible" || !space) return;
+  try { await disableNetwork(db); await enableNetwork(db); } catch (e) { fail(e); }
+});
+
+$("connect").onclick = async () => {
+  $("connect").disabled = true;
+  try {
+    const code = $("code").value.trim().toUpperCase();
+    if (!/^[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(code)) throw new Error("코드를 줄표(-)까지 그대로 적어 주세요.");
+    const uid = auth.currentUser.uid;
+    const inviteRef = doc(db, "invites", code);
+    const invite = await getDoc(inviteRef);
+    if (!invite.exists()) throw new Error("없는 코드예요.");
+    const batch = writeBatch(db);
+    batch.set(doc(db, "devices", uid), { space: invite.data().space, code, name: "휴대폰", createdAt: serverTimestamp() });
+    batch.update(inviteRef, { usedBy: uid });
+    await batch.commit();
+    await open();
+  } catch (e) { fail(e); }
+  $("connect").disabled = false;
+};
+$("add").onclick = () => {
+  const title = $("title").value.trim();
+  if (!title) return;
+  const time = $("time").value;
+  create({ title, time, due: $("due").value || (time ? dayText(new Date()) : "") });
+  $("title").value = $("due").value = $("time").value = "";
+};
+$("title").onkeydown = e => { if (e.key === "Enter" && !e.isComposing) $("add").click(); };
+
+(async () => {
+  try {
+    await auth.authStateReady();
+    if (!auth.currentUser) await signInAnonymously(auth);
+    await open();
+  } catch (e) { fail(e); }
+})();
+</script>
+</body>
+</html>

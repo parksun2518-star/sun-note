@@ -1,0 +1,728 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>메모 관리</title>
+<style>
+  :root { --ink: #3F2A14; --soft: #7B6347; --line: #F0E2CB; --sun: #FFC233; --deep: #A85F00; --wash: #FFF4DE; --bad: #B3261E; }
+  * { box-sizing: border-box; }
+  body { font-family: "Malgun Gothic", "Apple SD Gothic Neo", sans-serif; font-size: 15px; line-height: 1.55; background: #FFFAF0; color: var(--ink); margin: 0; }
+  header { display: flex; align-items: center; gap: 12px; max-width: 1080px; margin: 0 auto; padding: 22px 20px 10px; }
+  header svg { width: 44px; height: 44px; flex: none; }
+  h1 { font-size: 22px; margin: 0; flex: 1; }
+  h2 { font-size: 18px; margin: 0 0 4px; }
+  p { margin: 0; }
+  small, .note { color: var(--soft); font-size: 13px; }
+  main { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; max-width: 1080px; margin: 0 auto; padding: 8px 20px 90px; }
+  main > div { display: grid; gap: 16px; align-content: start; min-width: 0; }
+  section { background: white; border: 1px solid var(--line); border-radius: 18px; padding: 18px; min-width: 0; }
+  #hello { max-width: 380px; margin: 9vh auto; text-align: center; }
+  #hello p { margin: 6px 0 18px; color: var(--soft); }
+  input, textarea, button, select, summary { font: inherit; }
+  input, textarea, select { padding: 9px 12px; border-radius: 10px; border: 1px solid #DCC8A8; background: white; color: inherit; max-width: 100%; }
+  textarea { width: 100%; display: block; margin-top: 6px; resize: vertical; }
+  button, .more summary { padding: 8px 14px; border-radius: 10px; border: 1px solid transparent; background: var(--wash); color: #6B4310; cursor: pointer; }
+  button:hover, .more summary:hover { background: #FFE8BF; }
+  button.main { background: var(--sun); color: #3A2208; font-weight: bold; }
+  button.main:hover { background: #FFB30A; }
+  button.plain { background: transparent; border-color: #E5D3B5; }
+  button.bad { color: var(--bad); }
+  :focus-visible { outline: 3px solid #D98200; outline-offset: 2px; }
+  .chips, .acts { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .group { display: flex; width: 100%; justify-content: space-between; background: transparent; text-align: left; margin-top: 4px; }
+  .group.on { background: var(--sun); color: #3A2208; font-weight: bold; }
+  .row { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 8px 0; flex-wrap: wrap; }
+  .row label { cursor: pointer; }
+  input[type=checkbox].switch { appearance: none; width: 44px; height: 26px; padding: 0; border-radius: 13px; border: 0; background: #D3C6B3; position: relative; cursor: pointer; transition: background .15s; }
+  .switch::after { content: ""; position: absolute; left: 3px; top: 3px; width: 20px; height: 20px; border-radius: 50%; background: white; transition: transform .15s; }
+  .switch:checked { background: #E08A00 !important; }
+  .switch:checked::after { transform: translateX(18px); }
+  #form details { border-top: 1px solid var(--line); }
+  #form summary { padding: 13px 0; font-weight: bold; cursor: pointer; color: var(--deep); }
+  #form summary span { font-weight: normal; color: var(--soft); font-size: 13px; margin-left: 6px; }
+  #form .body { padding-bottom: 14px; }
+  .two { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); column-gap: 28px; }
+  .two .row input:not(.switch) { width: 140px; }
+  .colors { display: flex; flex-wrap: wrap; gap: 8px; }
+  .colors label { display: grid; justify-items: center; gap: 4px; width: 66px; padding: 8px 4px; border-radius: 12px; border: 2px solid transparent; cursor: pointer; font-size: 13px; }
+  .colors input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+  .colors i { width: 34px; height: 34px; border-radius: 50%; border: 2px solid; }
+  .colors label:has(:checked) { border-color: var(--ink); background: #FFFAF0; }
+  .colors label:has(:focus-visible) { outline: 3px solid #D98200; }
+  .item { display: flex; flex-wrap: wrap; gap: 8px; padding: 10px; background: #FFFAF0; border-radius: 12px; margin: 8px 0; align-items: center; }
+  .item .wide { flex: 1 1 220px; min-width: 0; margin: 0; }
+  .days { display: flex; flex-wrap: wrap; gap: 4px; }
+  .days label { position: relative; cursor: pointer; }
+  .days input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+  .days span { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: white; border: 1px solid #DCC8A8; }
+  .days input:checked + span { background: var(--sun); border-color: var(--sun); font-weight: bold; }
+  .days input:focus-visible + span { outline: 3px solid #D98200; }
+  .person { display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 4px 12px; padding: 14px 0; border-top: 1px solid var(--line); }
+  .face { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; font-weight: bold; background: var(--wash); color: var(--deep); }
+  .person .name { font-weight: bold; overflow-wrap: anywhere; }
+  .person .acts { grid-column: 2; margin-top: 4px; gap: 6px; }
+  .person button, .person summary { padding: 6px 10px; font-size: 14px; }
+  .tag { background: var(--wash); color: var(--deep); border-radius: 8px; padding: 2px 8px; font-size: 12px; font-weight: normal; }
+  .more[open] { flex-basis: 100%; }
+  .more summary { display: inline-block; list-style: none; background: transparent; border-color: #E5D3B5; }
+  .more summary::-webkit-details-marker { display: none; }
+  .more .acts { margin-top: 8px; }
+  .code { font-size: 20px; font-weight: bold; letter-spacing: 1px; user-select: all; background: var(--wash); border-radius: 10px; padding: 6px 12px; margin: 6px 0; display: inline-block; }
+  #bar { position: sticky; bottom: 0; background: white; border-top: 1px solid var(--line); padding: 12px 0 2px; margin-top: 4px; z-index: 2; }
+  #dirty { color: var(--deep); font-weight: bold; font-size: 13px; }
+  #look { background: #EEF1F4; border-radius: 14px; padding: 18px 14px; margin: 14px 0; display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; }
+  #look > div { width: 300px; max-width: 100%; font-size: 13px; color: var(--cText); }
+  #look .top { display: flex; justify-content: flex-end; align-items: center; gap: 6px; }
+  #look .top svg { width: 60px; height: 60px; flex: none; }
+  #look .bub { background: var(--cBubble); border: 2px solid var(--cLine); border-radius: 16px; padding: 6px 12px; }
+  #look .pad { background: var(--cPanel); border: 2px solid var(--cLine); border-radius: 20px; padding: 12px; margin-top: 6px; }
+  #look .in { background: white; border: 1.5px solid var(--cInput); border-radius: 13px; padding: 5px 10px; color: var(--cSub); }
+  #look b { color: var(--cHead); display: block; margin: 8px 0 2px; }
+  #look .b { background: var(--cBtn); color: var(--cBtnText); border-radius: 13px; padding: 4px 11px; }
+  #look .memo { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; }
+  #look .memo::before { content: ""; width: 16px; height: 16px; border: 2px solid #FFC068; border-radius: 50%; background: white; }
+  #status { position: fixed; left: 50%; top: 16px; transform: translateX(-50%); background: #3F2A14; color: white; border-radius: 12px; padding: 11px 18px; width: max-content; max-width: calc(100vw - 32px); z-index: 5; }
+  #status.bad { background: var(--bad); }
+  #status:empty { display: none; }
+  .talk { padding: 8px 0; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
+  dialog { border: 0; border-radius: 18px; padding: 22px; width: 400px; max-width: calc(100vw - 32px); color: inherit; }
+  dialog::backdrop { background: rgba(63, 42, 20, .45); }
+  dialog p { white-space: pre-line; margin: 4px 0 14px; }
+  dialog input, dialog select { width: 100%; margin-bottom: 14px; }
+  dialog .acts { justify-content: flex-end; }
+  [hidden] { display: none !important; }
+  @media (min-width: 900px) { main { grid-template-columns: 370px minmax(0, 1fr); } }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="sun" viewBox="0 0 100 100">
+  <circle cx="50" cy="50" r="43" fill="none" stroke="#FFB400" stroke-width="10" stroke-linecap="round" stroke-dasharray="2 14.9"/>
+  <circle cx="50" cy="50" r="37" fill="#FFC94D"/><ellipse cx="38.500" cy="45.500" rx="4.500" ry="5.500" fill="#5A3A1A"/><ellipse cx="61.500" cy="45.500" rx="4.500" ry="5.500" fill="#5A3A1A"/>
+  <ellipse cx="28.500" cy="57" rx="6.500" ry="4" fill="#FF9A8A"/><ellipse cx="71.500" cy="57" rx="6.500" ry="4" fill="#FF9A8A"/><path d="M41 58Q50 70 59 58" fill="none" stroke="#8A3B2E" stroke-width="3"/>
+</symbol></svg>
+<header>
+  <svg aria-hidden="true"><use href="#sun"/></svg>
+  <h1>메모 관리</h1>
+  <button id="logout" class="plain" hidden>로그아웃</button>
+</header>
+<section id="hello" hidden>
+  <h2>로그인이 필요해요</h2>
+  <p>관리자 구글 계정으로 로그인해 주세요.</p>
+  <button id="login" class="main">구글로 로그인</button>
+</section>
+
+<main id="main" hidden>
+  <div>
+    <section>
+      <h2>그룹</h2>
+      <div id="groups"></div>
+    </section>
+    <section id="people" hidden>
+      <h2>이 그룹의 사람</h2>
+      <div id="list"></div>
+      <div class="acts" style="margin-top:12px">
+        <button id="addOne" class="main">사람 추가</button>
+        <button id="addMany">여러 명 한 번에 추가</button>
+      </div>
+      <div id="many" style="margin-top:12px" hidden>
+        <label for="names" class="note">한 줄에 한 명씩 적어 주세요.</label>
+        <textarea id="names" rows="5"></textarea>
+        <button id="addNames" class="main" style="margin-top:8px">모두 추가</button>
+      </div>
+      <div class="acts" style="margin-top:18px">
+        <button id="rename" class="plain">그룹 이름 바꾸기</button>
+        <button id="removeGroup" class="plain bad">그룹 지우기</button>
+      </div>
+    </section>
+    <section id="others" hidden>
+      <h2>목록에 없는 기기</h2>
+      <div id="devices"></div>
+    </section>
+  </div>
+  <div>
+    <section id="talk" hidden>
+      <h2 id="talkTitle"></h2>
+      <textarea id="text" rows="3" maxlength="300" aria-label="보낼 메시지"></textarea>
+      <div class="acts" style="margin:10px 0">
+        <button id="send" class="main">보내기</button>
+        <button id="talkClose" class="plain">닫기</button>
+      </div>
+      <div id="messages"></div>
+    </section>
+    <section id="editor" hidden>
+      <h2 id="editTitle"></h2>
+      <p id="editInfo" class="note"></p>
+      <div id="look" aria-hidden="true"></div>
+      <div id="form"></div>
+      <div class="acts" style="padding:12px 0;border-top:1px solid var(--line)"><button id="load" class="plain">설정 파일 불러오기</button><input id="file" type="file" accept=".json" hidden></div>
+      <div id="bar">
+        <p id="dirty" hidden>저장하지 않은 내용이 있어요</p>
+        <div class="acts">
+          <button id="save" class="main">저장</button>
+          <button id="cancel" class="plain">바꾼 것 취소</button>
+          <button id="reset" class="plain">그룹 설정으로 되돌리기</button>
+        </div>
+      </div>
+    </section>
+  </div>
+</main>
+<p id="status" role="status">확인하는 중...</p>
+<dialog id="dlg" aria-labelledby="dlgTitle"><form method="dialog">
+  <h2 id="dlgTitle"></h2><p id="dlgText"></p>
+  <input id="dlgInput" maxlength="30" aria-labelledby="dlgTitle"><select id="dlgPick" aria-labelledby="dlgTitle"></select>
+  <div class="acts"><button type="button" id="dlgNo" class="plain">취소</button><button id="dlgOk" class="main" value="ok"></button></div>
+</form></dialog>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged }
+  from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { getFirestore, collection, doc, setDoc, addDoc, deleteDoc, getDocs, writeBatch, query, where, orderBy, limit, Timestamp, serverTimestamp }
+  from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+const app = initializeApp({
+  apiKey: "AIzaSyDgwhiBfayt18a7P-_bWjo01DS2TvDulN8",
+  authDomain: "my-sun-note.firebaseapp.com",
+  projectId: "my-sun-note",
+  storageBucket: "my-sun-note.firebasestorage.app",
+  messagingSenderId: "1063834755268",
+  appId: "1:1063834755268:web:ea870f5c21a4a5e7c0a991"
+});
+const auth = getAuth(app);
+const db = getFirestore(app);
+const $ = id => document.getElementById(id);
+let hush = 0;
+function say(text, bad) {
+  $("status").textContent = text;
+  $("status").className = bad ? "bad" : "";
+  clearTimeout(hush);
+  hush = setTimeout(() => { $("status").textContent = ""; }, bad ? 9000 : 5000);
+}
+
+/* 저장하는 모양
+   spaces/group-xxxx : { data: 글 }  그룹 이름, 설정, 사람 목록. 관리자만 볼 수 있음
+   spaces/{공간}      : { settings: 글 }  그 사람에게 맞춰 합친 설정. 그 사람 기기가 읽음 */
+const FEATURES = [["hide", "수업 중 숨기기"], ["off", "퇴근 알림"], ["sheet", "학습지 버튼"], ["letter", "편지 버튼"], ["days", "기념일 축하"], ["help", "사용법 버튼"]];
+const PLAIN = ["title", "tone", "color", "call", "calls", "offTime", "letter", "cheers", "praises"];
+// 메모장 색. 비서 프로그램의 표와 같아야 함
+const COLOR_KEYS = ["cPanel", "cLine", "cBtn", "cBtnText", "cHover", "cMini", "cBubble", "cInput", "cHead", "cText", "cSub"];
+const COLORS = {
+  "sun":["해님","#FFFBF2","#FFDFB0","#FFE9CC","#7A4B1E","#FFD6A0","#E09A3A","#FFFDF5","#FFE3BD","#E08A00","#5A3A1A","#B09A80"],
+  "pink":["벚꽃","#FFF7F9","#F9C9D6","#FDE1E8","#8A2F4B","#F9C4D2","#D4678A","#FFFAFB","#F7D3DD","#C2406A","#4F2A36","#A07585"],
+  "blue":["하늘","#F5FAFF","#BBDCF5","#DDEEFB","#1F5580","#BEDDF5","#4A93C9","#FAFDFF","#CBE3F5","#2874AE","#233D52","#708A9C"],
+  "green":["새싹","#F7FBF3","#C6E0B4","#E2F1D8","#3C6328","#C9E3B8","#6FA34F","#FBFDF9","#D3E7C5","#4B8130","#2E4225","#768B6B"],
+  "purple":["라벤더","#FAF7FF","#D6C8F2","#EAE2FA","#583C8F","#D5C5F3","#8E6FCB","#FDFBFF","#DFD4F5","#6F4DB3","#3A2D55","#877B9C"],
+  "gray":["구름","#FAFAFA","#D5D5D5","#ECECEC","#444444","#D9D9D9","#808080","#FDFDFD","#DDDDDD","#5E5E5E","#333333","#7C7C7C"]
+};
+const WEEK = [[1, "월"], [2, "화"], [3, "수"], [4, "목"], [5, "금"], [6, "토"], [0, "일"]];
+
+let groups = [], devices = [], now = null, person = null, talk = null, form = null, before = "", codes = {};
+
+/* ---------- 설정 다루기 ---------- */
+const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+const lines = x => Array.isArray(x) ? x.filter(t => typeof t === "string" && t.trim()).map(t => t.trim()) : [];
+const str = (x, d = "") => typeof x === "string" ? x : d;
+function clean(x) {
+  x = x && typeof x === "object" ? x : {};
+  const f = x.features || {};
+  const basic = { hide: true, off: false, sheet: false, letter: false, days: false, help: true };
+  const days = {};
+  for (const [k, v] of Object.entries(x.days || {}).sort()) if (/^\d\d-\d\d$/.test(k) && typeof v === "string" && v.trim()) days[k] = v.trim();
+  return {
+    title: str(x.title, "나만의 학교 비서"), tone: x.tone === "casual" ? "casual" : "polite", color: Object.hasOwn(COLORS, x.color) ? x.color : "sun",
+    call: str(x.call).trim(), calls: lines(x.calls),
+    features: Object.fromEntries(FEATURES.map(([k]) => [k, typeof f[k] === "boolean" ? f[k] : basic[k]])),
+    offTime: /^([01]\d|2[0-3]):[0-5]\d$/.test(x.offTime) ? x.offTime : "16:40",
+    letter: str(x.letter).trim(), days, cheers: lines(x.cheers), praises: lines(x.praises),
+    buttons: (Array.isArray(x.buttons) ? x.buttons : []).map(b => ({ name: str(b.name), kind: b.kind === "link" ? "link" : "text", value: str(b.value) })),
+    alarms: (Array.isArray(x.alarms) ? x.alarms : []).map(a => ({ days: Array.isArray(a.days) ? a.days : [], time: str(a.time), text: str(a.text) }))
+  };
+}
+// 그룹 설정 + 한 사람만 다르게 한 것
+function mix(base, over) {
+  const r = clean(base);
+  if (!over) return r;
+  for (const k of PLAIN) if (k in over) r[k] = over[k];
+  Object.assign(r.features, over.features);
+  r.days = { ...r.days, ...over.days };
+  r.buttons = r.buttons.concat(over.buttons || []);
+  r.alarms = r.alarms.concat(over.alarms || []);
+  return clean(r);
+}
+// 그룹과 다른 것만 남기기
+function diff(base, v) {
+  const o = {}, b = clean(base);
+  for (const k of PLAIN) if (!same(v[k], b[k])) o[k] = v[k];
+  const f = Object.fromEntries(Object.entries(v.features).filter(([k, on]) => on !== b.features[k]));
+  if (Object.keys(f).length) o.features = f;
+  if (Object.keys(v.days).length) o.days = v.days;
+  if (v.buttons.length) o.buttons = v.buttons;
+  if (v.alarms.length) o.alarms = v.alarms;
+  return Object.keys(o).length ? o : null;
+}
+
+/* ---------- 화면 조각 ---------- */
+function el(tag, props = {}, ...kids) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(props)) k in e ? e[k] = v : e.setAttribute(k, v);
+  e.append(...kids);
+  return e;
+}
+const btn = (text, action, cls = "") => el("button", { type: "button", textContent: text, className: cls, onclick: () => run(action) });
+function pick(options, value, label) {
+  const s = el("select", { ariaLabel: label }, ...options.map(([v, t]) => el("option", { value: v, textContent: t })));
+  s.value = value;
+  return s;
+}
+function line(label, ...inputs) {
+  const l = el("label", { textContent: label });
+  if (!inputs[0].id) inputs[0].id = "f" + Math.random().toString(36).slice(2);
+  l.htmlFor = inputs[0].id;
+  return el("div", { className: "row" }, l, el("span", { className: "acts" }, ...inputs));
+}
+// 접었다 펼 수 있는 칸
+function fold(title, info, open, ...kids) {
+  return el("details", { open }, el("summary", { textContent: title }, el("span", { textContent: info })), el("div", { className: "body" }, ...kids));
+}
+// 여러 개를 더하고 뺄 수 있는 목록
+function many(title, note, addText, make, values, max) {
+  const box = el("div"), rows = [];
+  const add = v => {
+    if (rows.length >= max) return say(`${title}은 ${max}개까지 넣을 수 있어요.`);
+    const r = make(v);
+    const item = el("div", { className: "item" }, ...r.parts, el("button", {
+      type: "button", className: "plain", textContent: "빼기", onclick: () => { rows.splice(rows.indexOf(r), 1); item.remove(); }
+    }));
+    rows.push(r);
+    box.append(item);
+  };
+  values.forEach(add);
+  return {
+    part: fold(title, values.length ? values.length + "개" : "없음", values.length > 0, el("small", { textContent: note }), box, el("button", { type: "button", textContent: "＋ " + addText, onclick: () => add() })),
+    read: () => rows.map(r => r.read())
+  };
+}
+const two = n => String(n).padStart(2, "0");
+function dayRow(v = ["01-01", ""]) {
+  const m = pick(Array.from({ length: 12 }, (_, i) => [two(i + 1), i + 1 + "월"]), v[0].slice(0, 2), "월");
+  const d = pick(Array.from({ length: 31 }, (_, i) => [two(i + 1), i + 1 + "일"]), v[0].slice(3), "일");
+  const t = el("input", { className: "wide", value: v[1], placeholder: "그날 보여 줄 말", ariaLabel: "그날 보여 줄 말", maxLength: 300 });
+  return { parts: [m, d, t], read: () => {
+    if (!t.value.trim()) throw new Error("기념일에 보여 줄 말을 적어 주세요.");
+    if (+d.value > new Date(2024, +m.value, 0).getDate()) throw new Error(`${+m.value}월 ${+d.value}일은 없는 날짜예요.`);
+    return [m.value + "-" + d.value, t.value.trim()];
+  } };
+}
+function buttonRow(v = { name: "", kind: "text", value: "" }) {
+  const n = el("input", { value: v.name, placeholder: "버튼 이름", ariaLabel: "버튼 이름", maxLength: 12, size: 12 });
+  const k = pick([["text", "글 보여 주기"], ["link", "인터넷 주소 열기"]], v.kind, "누르면 할 일");
+  const t = el("textarea", { className: "wide", value: v.value, rows: 2, maxLength: 1000, ariaLabel: "보여 줄 글이나 주소" });
+  const hint = () => { t.placeholder = k.value === "link" ? "https://..." : "보여 줄 글"; };
+  k.onchange = hint; hint();
+  return { parts: [n, k, t], read: () => {
+    const name = n.value.trim(); let value = t.value.trim();
+    if (!name || !value) throw new Error("나만의 버튼의 이름과 내용을 모두 적어 주세요.");
+    if (k.value === "link") {
+      let u = null;
+      try { u = new URL(value); } catch { /* 아래에서 알림 */ }
+      if (!u || u.protocol !== "https:" || u.username || u.password) throw new Error(`'${name}' 버튼의 주소는 https:// 로 시작해야 해요.`);
+      value = u.href;
+    }
+    return { name, kind: k.value, value };
+  } };
+}
+function alarmRow(v = { days: [1, 2, 3, 4, 5], time: "08:30", text: "" }) {
+  const checks = WEEK.map(([n, t]) => [n, el("input", { type: "checkbox", checked: v.days.includes(n), ariaLabel: t + "요일" }), t]);
+  const time = el("input", { type: "time", value: v.time, ariaLabel: "알림 시간" });
+  const t = el("input", { className: "wide", value: v.text, placeholder: "할 말", ariaLabel: "알림에서 할 말", maxLength: 200 });
+  return { parts: [el("span", { className: "days" }, ...checks.map(([, c, name]) => el("label", {}, c, el("span", { textContent: name })))), time, t], read: () => {
+    const days = checks.filter(([, c]) => c.checked).map(([n]) => n);
+    if (!days.length || !time.value || !t.value.trim()) throw new Error("나만의 알림의 요일, 시간, 할 말을 모두 정해 주세요.");
+    return { days, time: time.value, text: t.value.trim() };
+  } };
+}
+// 설정 화면. extra 는 한 사람만 따로 더한 기념일, 버튼, 알림
+function makeForm(v, extra) {
+  const tone = pick([["polite", "존댓말"], ["casual", "반말"]], v.tone, "말투");
+  const title = el("input", { value: v.title, maxLength: 30 });
+  const call = el("input", { value: v.call, maxLength: 20, placeholder: "비워도 돼요" });
+  const calls = el("input", { value: v.calls.join(", "), placeholder: "쉼표로 나눠 적기" });
+  const checks = FEATURES.map(([k, t]) => [k, el("input", { type: "checkbox", className: "switch", checked: v.features[k] }), t]);
+  const dots = Object.entries(COLORS).map(([k, c]) => {
+    const i = el("i");
+    i.style.background = c[5]; i.style.borderColor = c[9];
+    return el("label", {}, el("input", { type: "radio", name: "color", value: k, checked: v.color === k }), i, c[0]);
+  });
+  const color = () => dots.map(d => d.firstChild).find(i => i.checked).value;
+  const off = el("input", { type: "time", value: v.offTime, ariaLabel: "퇴근 시간" });
+  const area = (value, label, rows) => el("textarea", { value, rows, ariaLabel: label });
+  const letter = area(v.letter, "편지", 4), cheers = area(v.cheers.join("\n"), "응원 문구", 5), praises = area(v.praises.join("\n"), "칭찬 문구", 3);
+  letter.maxLength = 2000;
+  const src = extra || v, plus = extra ? " (이 사람에게만 추가)" : "";
+  const days = many("기념일" + plus, "그날 처음 켤 때 보여 줘요. '기념일 축하'를 켜야 나와요.", "기념일 추가", dayRow, Object.entries(src.days), 40);
+  const buttons = many("나만의 버튼" + plus, "글을 보여 주거나 인터넷 주소를 열어요.", "버튼 추가", buttonRow, src.buttons, 6);
+  const alarms = many("나만의 알림" + plus, "정한 요일과 시간에 말풍선으로 알려 줘요.", "알림 추가", alarmRow, src.alarms, 20);
+  const split = (t, by) => t.split(by).map(x => x.trim()).filter(Boolean);
+  const words = [letter, cheers, praises].filter(t => t.value.trim()).length;
+  $("form").replaceChildren(
+    fold("메모장 색", "해는 그대로예요", true, el("div", { className: "colors", role: "radiogroup", ariaLabel: "메모장 색" }, ...dots), el("small", { textContent: "쓰는 사람이 비서에서 직접 고르면 그 색이 먼저예요." })),
+    fold("기능", "켜고 끄기", true, el("div", { className: "two" }, ...checks.map(([k, c, t]) => k === "off" ? line(t, c, off) : line(t, c)))),
+    fold("이름과 말투", "", true, el("div", { className: "two" }, line("프로그램 이름", title), line("말투", tone), line("부르는 말", call), line("가끔 부르는 말", calls))),
+    fold("편지와 문구", words ? words + "가지 적음" : "기본 문구", false,
+      el("label", {}, "편지", letter), el("br"),
+      el("label", {}, "응원 문구 ", el("small", { textContent: "한 줄에 하나씩. {0} 자리에 부르는 말이 들어가요. 비우면 기본 문구를 써요." }), cheers), el("br"),
+      el("label", {}, "칭찬 문구 ", el("small", { textContent: "메모를 완료했을 때 나와요. 한 줄에 하나씩." }), praises)),
+    days.part, buttons.part, alarms.part);
+  const read = () => {
+    if (!off.value) throw new Error("퇴근 시간을 정해 주세요.");
+    const list = days.read();
+    if (new Set(list.map(d => d[0])).size !== list.length) throw new Error("같은 날짜의 기념일이 두 개 있어요.");
+    const f = Object.fromEntries(checks.map(([k, c]) => [k, c.checked]));
+    if (f.letter && !letter.value.trim()) throw new Error("편지 버튼을 켜려면 편지를 적어 주세요.");
+    return clean({
+      title: title.value.trim() || undefined, tone: tone.value, color: color(), call: call.value, calls: split(calls.value, ","), features: f, offTime: off.value,
+      letter: letter.value, days: Object.fromEntries(list), cheers: split(cheers.value, "\n"), praises: split(praises.value, "\n"),
+      buttons: buttons.read(), alarms: alarms.read()
+    });
+  };
+  // 미리 보기에 쓸 지금 값
+  read.peek = () => ({ color: color(), casual: tone.value === "casual", on: Object.fromEntries(checks.map(([k, c]) => [k, c.checked])),
+    names: (extra ? now.settings.buttons.map(b => b.name) : []).concat([...buttons.part.querySelectorAll(".item > input")].map(i => i.value.trim())).filter(Boolean) });
+  return read;
+}
+function drawLook() {
+  if (!form) return;
+  const p = form.peek(), box = el("div"), b = t => el("span", { className: "b", textContent: t });
+  COLOR_KEYS.forEach((k, i) => box.style.setProperty("--" + k, COLORS[p.color][i + 1]));
+  const sun = document.createElementNS("http://www.w3.org/2000/svg", "svg"), use = document.createElementNS("http://www.w3.org/2000/svg", "use");
+  use.setAttribute("href", "#sun"); sun.append(use);
+  const main = [p.on.hide && "수업 중 숨기기", p.on.sheet && "학습지 만들기", ...p.names, p.on.letter && "편지", p.on.help && "사용법"].filter(Boolean);
+  box.append(el("div", { className: "top" }, el("span", { className: "bub", textContent: p.casual ? "메모해 뒀어!" : "메모했어요." }), sun),
+    el("div", { className: "pad" }, el("div", { className: "in", textContent: "예: 23일 3시 상담 / 우유 사기" }), el("b", { textContent: "오늘" }),
+      el("div", { className: "memo" }, "3시 상담"), el("div", { className: "chips" }, ...main.map(b))));
+  $("look").replaceChildren(box);
+  $("dirty").hidden = snap() === before;
+}
+// 저장하지 않은 내용이 있는지: 화면의 모든 칸 값을 비교
+const snap = () => JSON.stringify([...$("form").querySelectorAll("input,select,textarea")].map(i => i.type === "checkbox" || i.type === "radio" ? i.checked : i.value));
+const leave = async () => !form || snap() === before || await sure("저장하지 않고 넘어갈까요?", "바꾼 내용이 사라져요.", "넘어가기");
+new MutationObserver(drawLook).observe($("form"), { childList: true, subtree: true });
+$("form").addEventListener("input", drawLook);
+$("form").addEventListener("change", drawLook);
+
+/* ---------- 물어보는 창 ---------- */
+function box({ title, text = "", value = null, options = null, yes = "확인" }) {
+  $("dlgTitle").textContent = title;
+  $("dlgText").textContent = text; $("dlgText").hidden = !text;
+  $("dlgInput").hidden = value === null; $("dlgInput").value = value || "";
+  $("dlgPick").hidden = !options;
+  $("dlgPick").replaceChildren(...(options || []).map(([v, t]) => el("option", { value: v, textContent: t })));
+  $("dlgOk").textContent = yes;
+  $("dlg").showModal();
+  return new Promise(done => {
+    const finish = v => { $("dlg").close(); done(v); };
+    $("dlgNo").onclick = () => finish(null);
+    $("dlg").oncancel = e => { e.preventDefault(); finish(null); };
+    $("dlg").firstElementChild.onsubmit = e => {
+      e.preventDefault();
+      finish(options ? $("dlgPick").value : value !== null ? $("dlgInput").value.trim() : true);
+    };
+  });
+}
+const ask = async (title, value = "", text = "") => (await box({ title, text, value })) || "";
+const sure = async (title, text, yes) => !!(await box({ title, text, yes }));
+
+/* ---------- 저장 ---------- */
+const newId = (n = 12) => Array.from(crypto.getRandomValues(new Uint8Array(n)), b => "abcdefghjkmnpqrstuvwxyz23456789"[b % 31]).join("");
+const packGroup = g => ({ data: JSON.stringify({ name: g.name, settings: g.settings, members: g.members, order: g.order }), updatedAt: serverTimestamp() });
+const packPerson = (g, m) => ({ settings: JSON.stringify(mix(g.settings, m.over)), updatedAt: serverTimestamp() });
+// 그룹과, 바뀐 사람들의 설정을 한꺼번에 저장. 저장이 끝나야 화면의 목록도 바꿈
+async function store(g, who = []) {
+  const batch = writeBatch(db);
+  batch.set(doc(db, "spaces", g.id), packGroup(g));
+  who.forEach(m => batch.set(doc(db, "spaces", m.space), packPerson(g, m)));
+  await batch.commit();
+  const i = groups.findIndex(x => x.id === g.id);
+  if (i < 0) groups.push(g); else groups[i] = g;
+  if (now && now.id === g.id) now = g;
+}
+const copy = g => JSON.parse(JSON.stringify(g));
+
+/* ---------- 그리기 ---------- */
+function drawGroups() {
+  groups.sort((a, b) => a.order - b.order);
+  $("groups").replaceChildren(
+    ...groups.map(g => {
+      const on = !!now && now.id === g.id;
+      const b = btn("", async () => { if (await leave()) openGroup(g.id); }, on ? "group on" : "group");
+      b.append(el("span", { textContent: g.name }), el("span", { textContent: g.members.length + "명" }));
+      b.setAttribute("aria-pressed", String(on));
+      return b;
+    }),
+    el("div", { className: "acts", style: "margin-top:10px" }, btn("＋ 그룹 만들기", addGroup), ...(groups.length ? [] : [btn("기본 그룹 만들기", seed, "main")])));
+}
+const groupTitle = name => name.endsWith("그룹") ? name + " 설정" : name + " 그룹 설정";
+function openForm(p) {
+  person = p || null;
+  const g = now;
+  form = person ? makeForm(mix(g.settings, person.over), clean(person.over ? { days: person.over.days, buttons: person.over.buttons, alarms: person.over.alarms } : {}))
+                : makeForm(clean(g.settings));
+  before = snap();
+  drawLook();
+  $("editTitle").textContent = person ? `${person.name}만 따로 설정` : groupTitle(g.name);
+  $("editInfo").textContent = person ? "여기서 바꾼 것은 그룹 설정을 바꿔도 그대로 남아요. 그룹의 기념일, 버튼, 알림은 함께 나와요." : "저장하면 이 그룹 모두에게 적용돼요.";
+  $("reset").hidden = !person;
+  $("load").hidden = !!person;
+  $("cancel").textContent = person ? "그룹 설정으로 돌아가기" : "바꾼 것 취소";
+  $("editor").hidden = false;
+}
+function drawPeople() {
+  $("people").hidden = false;
+  $("list").replaceChildren();
+  if (!now.members.length) $("list").append(el("p", { className: "note", textContent: "아직 아무도 없어요. 아래에서 추가해 주세요." }));
+  now.members.forEach(m => {
+    const mine = devices.filter(d => d.space === m.space);
+    const info = el("div", {}, el("div", { className: "name" }, m.name + " ", ...(m.over ? [el("span", { className: "tag", textContent: "따로 설정함" })] : [])),
+      el("small", { textContent: mine.length ? "연결됨: " + mine.map(d => d.name).join(", ") : "연결된 기기가 없어요" }));
+    if (codes[m.space]) info.append(el("div", {}, el("span", { className: "code", textContent: codes[m.space] })), el("small", { textContent: "3일 안에 한 번만 쓸 수 있어요. 기기마다 하나씩 필요해요." }));
+    $("list").append(el("div", { className: "person" }, el("span", { className: "face", ariaHidden: "true", textContent: Array.from(m.name)[0] }), info,
+      el("div", { className: "acts" },
+        btn("설정", async () => { if (await leave()) { openForm(m); $("editor").scrollIntoView(); } }),
+        btn("메시지", () => openTalk(m)), btn("코드 만들기", () => makeCode(m)),
+        el("details", { className: "more" }, el("summary", { textContent: "더 보기" }), el("div", { className: "acts" },
+          ...mine.map(d => btn(`${d.name} 연결 끊기`, () => cut(d), "plain")), btn("그룹 옮기기", () => move(m), "plain"), btn("목록에서 빼기", () => removePerson(m), "plain bad"))))));
+  });
+}
+function drawOthers() {
+  const known = new Set(groups.flatMap(g => g.members.map(m => m.space)));
+  const rest = devices.filter(d => !known.has(d.space));
+  $("others").hidden = !rest.length;
+  $("devices").replaceChildren(...rest.map(d => el("div", { className: "row" }, el("span", { textContent: `${d.space} · ${d.name}` }), btn("연결 끊기", () => cut(d)))));
+}
+function openGroup(id) {
+  now = groups.find(g => g.id === id) || null;
+  form = null;
+  $("editor").hidden = $("people").hidden = !now;
+  $("many").hidden = true;
+  closeTalk();
+  drawGroups();
+  if (now) { openForm(); drawPeople(); }
+  drawOthers();
+}
+
+/* ---------- 하는 일 ---------- */
+async function run(action) {
+  try { await action(); }
+  catch (e) {
+    say(e.code === "permission-denied"
+      ? "권한이 없어요. 로그인한 계정과 보안 규칙의 이메일을 확인해 주세요."
+      : (e.code ? "오류: " + e.code : e.message), true);
+  }
+}
+const order = () => Math.max(0, ...groups.map(g => g.order)) + 1;
+async function addGroup() {
+  if (!(await leave())) return;
+  const name = await ask("새 그룹 만들기", "", "그룹 이름을 적어 주세요.");
+  if (!name) return;
+  if (groups.some(g => g.name === name)) throw new Error("같은 이름의 그룹이 있어요.");
+  const g = { id: "group-" + newId(), name, settings: clean({}), members: [], order: order() };
+  await store(g);
+  openGroup(g.id);
+  say(`'${name}' 그룹을 만들었어요. 설정을 고르고 저장해 주세요.`);
+}
+async function seed() {
+  const mine = { id: "group-" + newId(), name: "나", order: 1, settings: clean({ features: { hide: false, sheet: true } }), members: [{ space: "me", name: "나", over: null }] };
+  const basic = { id: "group-" + newId(), name: "일반", order: 2, settings: clean({}), members: [] };
+  await store(mine, mine.members);
+  await store(basic);
+  openGroup(mine.id);
+  say("기본 그룹 두 개를 만들었어요.");
+}
+async function addPeople(names) {
+  const g = copy(now), added = [];
+  for (const name of names) {
+    if (g.members.some(m => m.name === name)) throw new Error(`'${name}'은(는) 이미 있어요. 구별되는 이름으로 적어 주세요.`);
+    const m = { space: "p" + newId(), name, over: null };
+    g.members.push(m); added.push(m);
+  }
+  if (!added.length) return;
+  if (added.length > 100) throw new Error("한 번에 100명까지 추가할 수 있어요.");
+  await store(g, added);
+  drawGroups(); drawPeople();
+  say(`${added.length}명을 추가했어요. '코드 만들기'를 눌러 연결해 주세요.`);
+}
+function newCode() {
+  const letters = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  return Array.from(crypto.getRandomValues(new Uint8Array(12)), b => letters[b % 32]).join("").match(/.{4}/g).join("-");
+}
+async function makeCode(m) {
+  const code = newCode();
+  await setDoc(doc(db, "invites", code), {
+    space: m.space, usedBy: "", createdAt: serverTimestamp(),
+    expiresAt: Timestamp.fromMillis(Date.now() + 3 * 24 * 60 * 60 * 1000)
+  });
+  codes[m.space] = code;
+  drawPeople();
+  say(`${m.name}의 코드를 만들었어요.`);
+}
+async function cut(d) {
+  if (!(await sure("이 기기의 연결을 끊을까요?", "다시 쓰려면 새 코드가 필요해요. 기기에 있는 메모는 남아요.", "연결 끊기"))) return;
+  await deleteDoc(doc(db, "devices", d.uid));
+  devices = devices.filter(x => x.uid !== d.uid);
+  if (now) drawPeople();
+  drawOthers();
+  say("연결을 끊었어요.");
+}
+async function move(m) {
+  const rest = groups.filter(g => g.id !== now.id);
+  if (!rest.length) throw new Error("옮길 다른 그룹이 없어요.");
+  if (!(await leave())) return;
+  const id = await box({ title: `${m.name}을(를) 어느 그룹으로 옮길까요?`, options: rest.map(g => [g.id, g.name]), yes: "옮기기" });
+  const found = rest.find(g => g.id === id);
+  if (!found) return;
+  if (found.members.some(x => x.name === m.name)) throw new Error("그 그룹에 같은 이름이 있어요.");
+  const from = copy(now), to = copy(found);
+  from.members = from.members.filter(x => x.space !== m.space);
+  to.members.push(copy(m));
+  const batch = writeBatch(db);
+  batch.set(doc(db, "spaces", from.id), packGroup(from));
+  batch.set(doc(db, "spaces", to.id), packGroup(to));
+  batch.set(doc(db, "spaces", m.space), packPerson(to, m));
+  await batch.commit();
+  groups = groups.map(g => g.id === from.id ? from : g.id === to.id ? to : g);
+  openGroup(to.id);
+  say(`${m.name}을(를) '${to.name}' 그룹으로 옮겼어요.`);
+}
+async function removePerson(m) {
+  if (!(await leave())) return;
+  if (!(await sure(`${m.name}을(를) 목록에서 뺄까요?`, "연결된 기기가 모두 끊기고, 안 쓴 코드도 못 쓰게 돼요. 되돌릴 수 없어요.\n기기에 있는 메모는 그대로 남아요.", "빼기"))) return;
+  const g = copy(now);
+  g.members = g.members.filter(x => x.space !== m.space);
+  const invites = await getDocs(query(collection(db, "invites"), where("space", "==", m.space)));
+  const batch = writeBatch(db);
+  invites.docs.filter(d => !d.data().usedBy).slice(0, 200).forEach(d => batch.delete(d.ref));
+  devices.filter(d => d.space === m.space).forEach(d => batch.delete(doc(db, "devices", d.uid)));
+  batch.delete(doc(db, "spaces", m.space));
+  batch.set(doc(db, "spaces", g.id), packGroup(g));
+  await batch.commit();
+  devices = devices.filter(d => d.space !== m.space);
+  groups = groups.map(x => x.id === g.id ? g : x);
+  openGroup(g.id);
+  say(`${m.name}을(를) 뺐어요.`);
+}
+function closeTalk() { talk = null; $("talk").hidden = true; }
+async function openTalk(m) {
+  talk = m;
+  $("talkTitle").textContent = `${m.name}에게 메시지 보내기`;
+  $("text").value = "";
+  $("messages").replaceChildren();
+  $("talk").hidden = false;
+  $("talk").scrollIntoView();
+  await loadMessages();
+}
+async function loadMessages() {
+  const who = talk;
+  const list = await getDocs(query(collection(db, "spaces", who.space, "messages"), orderBy("createdAt", "desc"), limit(10)));
+  if (talk !== who) return;
+  $("messages").replaceChildren(...list.docs.map(d => el("div", { className: "talk", textContent: `${d.data().readAt ? "읽음" : "안 읽음"} · ${d.data().text}` })));
+}
+
+$("save").onclick = () => run(async () => {
+  let v;
+  try { v = form(); } catch (e) { $("form").querySelectorAll("details").forEach(d => { d.open = true; }); throw e; }
+  const g = copy(now);
+  if (person) {
+    const m = g.members.find(x => x.space === person.space);
+    m.over = diff(g.settings, v);
+    await store(g, [m]);
+    openForm(m);
+  } else {
+    g.settings = v;
+    await store(g, g.members);
+    openForm();
+  }
+  drawPeople();
+  say("저장했어요. 켜져 있는 비서에는 몇 분 안에 반영돼요.");
+});
+$("cancel").onclick = () => run(async () => { if (await leave()) openForm(); });
+$("reset").onclick = () => run(async () => {
+  if (!(await sure("그룹 설정으로 되돌릴까요?", `${person.name}만 따로 바꾼 것이 모두 지워져요.`, "되돌리기"))) return;
+  const g = copy(now), m = g.members.find(x => x.space === person.space);
+  m.over = null;
+  await store(g, [m]);
+  openForm(m); drawPeople();
+  say("그룹 설정으로 되돌렸어요.");
+});
+$("load").onclick = () => $("file").click();
+$("file").onchange = () => run(async () => {
+  const f = $("file").files[0];
+  $("file").value = "";
+  if (!f) return;
+  let x = null;
+  try { x = JSON.parse((await f.text()).replace(/^\uFEFF/, "")); } catch { /* 아래에서 알림 */ }
+  if (!x || !x.features) throw new Error("비서 설정 파일이 아니에요.");
+  form = makeForm(clean(x));
+  drawLook();
+  say("파일 내용을 채웠어요. 확인하고 '저장'을 눌러야 적용돼요.");
+});
+$("addOne").onclick = () => run(async () => { const name = await ask("사람 추가", "", "이름을 적어 주세요. 이 이름은 나만 볼 수 있어요."); if (name) await addPeople([name]); });
+$("addMany").onclick = () => { $("many").hidden = !$("many").hidden; };
+$("addNames").onclick = () => run(async () => {
+  await addPeople($("names").value.split("\n").map(x => x.trim().slice(0, 30)).filter(Boolean));
+  $("names").value = ""; $("many").hidden = true;
+});
+$("rename").onclick = () => run(async () => {
+  const name = await ask("그룹 이름 바꾸기", now.name);
+  if (!name || name === now.name) return;
+  if (groups.some(g => g.name === name)) throw new Error("같은 이름의 그룹이 있어요.");
+  const g = copy(now);
+  g.name = name;
+  await store(g);
+  drawGroups();
+  if (!person) $("editTitle").textContent = groupTitle(name);
+  say("이름을 바꿨어요.");
+});
+$("removeGroup").onclick = () => run(async () => {
+  if (now.members.length) throw new Error("사람이 있는 그룹은 지울 수 없어요. 먼저 옮기거나 빼 주세요.");
+  if (!(await sure(`'${now.name}' 그룹을 지울까요?`, "되돌릴 수 없어요.", "지우기"))) return;
+  await deleteDoc(doc(db, "spaces", now.id));
+  groups = groups.filter(g => g.id !== now.id);
+  openGroup(groups[0] && groups[0].id);
+  say("그룹을 지웠어요.");
+});
+$("send").onclick = () => run(async () => {
+  const text = $("text").value.trim();
+  if (!text || !talk) return;
+  await addDoc(collection(db, "spaces", talk.space, "messages"), { text, createdAt: serverTimestamp(), readAt: null });
+  $("text").value = "";
+  say(`${talk.name}에게 보냈어요!`);
+  await loadMessages();
+});
+$("talkClose").onclick = closeTalk;
+$("login").onclick = () => run(() => signInWithPopup(auth, new GoogleAuthProvider()));
+$("logout").onclick = () => run(() => signOut(auth));
+addEventListener("beforeunload", e => { if (form && snap() !== before) e.preventDefault(); });
+
+onAuthStateChanged(auth, user => run(async () => {
+  $("hello").hidden = !!user;
+  $("logout").hidden = !user;
+  $("main").hidden = true;
+  if (!user) { form = null; now = null; say("로그인해 주세요."); return; }
+  say("불러오는 중...");
+  const [d, s] = await Promise.all([getDocs(collection(db, "devices")), getDocs(collection(db, "spaces"))]);
+  devices = d.docs.map(x => ({ uid: x.id, space: x.data().space, name: x.data().name || "이름 없음" }));
+  groups = s.docs.filter(x => x.id.startsWith("group-")).map(x => {
+    const g = JSON.parse(x.data().data);
+    return { id: x.id, name: g.name, settings: clean(g.settings), members: g.members || [], order: g.order || 0 };
+  });
+  groups.sort((a, b) => a.order - b.order);
+  openGroup(groups[0] && groups[0].id);
+  $("main").hidden = false;
+  say("관리자로 로그인했어요.");
+}));
+</script>
+</body>
+</html>
