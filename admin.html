@@ -137,6 +137,12 @@
         <button id="removeGroup" class="plain bad">그룹 지우기</button>
       </div>
     </section>
+    <section id="update" hidden>
+      <h2>프로그램 업데이트</h2>
+      <p id="upInfo"></p>
+      <p id="upSent" class="note"></p>
+      <div class="acts" style="margin-top:10px"><button id="upAll" class="main" type="button">이 그룹에 보내기</button></div>
+    </section>
     <section id="others" hidden>
       <h2>목록에 없는 기기</h2>
       <div id="devices"></div>
@@ -219,7 +225,7 @@ const COLORS = {
 };
 const WEEK = [[1, "월"], [2, "화"], [3, "수"], [4, "목"], [5, "금"], [6, "토"], [0, "일"]];
 
-let groups = [], devices = [], now = null, person = null, talk = null, form = null, before = "", codes = {};
+let groups = [], devices = [], now = null, person = null, talk = null, form = null, before = "", codes = {}, latest = null;
 
 /* ---------- 설정 다루기 ---------- */
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
@@ -438,7 +444,8 @@ const sure = async (title, text, yes) => !!(await box({ title, text, yes }));
 /* ---------- 저장 ---------- */
 const newId = (n = 12) => Array.from(crypto.getRandomValues(new Uint8Array(n)), b => "abcdefghjkmnpqrstuvwxyz23456789"[b % 31]).join("");
 const packGroup = g => ({ data: JSON.stringify({ name: g.name, settings: g.settings, members: g.members, order: g.order }), updatedAt: serverTimestamp() });
-const packPerson = (g, m) => ({ settings: JSON.stringify(mix(g.settings, m.over)), updatedAt: serverTimestamp() });
+// 업데이트는 사람마다 따로 보냄: 비서는 여기 적힌 지문과 똑같은 파일만 씀
+const packPerson = (g, m) => ({ settings: JSON.stringify(m.update ? { ...mix(g.settings, m.over), update: m.update } : mix(g.settings, m.over)), updatedAt: serverTimestamp() });
 // 그룹과, 바뀐 사람들의 설정을 한꺼번에 저장. 저장이 끝나야 화면의 목록도 바꿈
 async function store(g, who = []) {
   const batch = writeBatch(db);
@@ -450,6 +457,43 @@ async function store(g, who = []) {
   if (now && now.id === g.id) now = g;
 }
 const copy = g => JSON.parse(JSON.stringify(g));
+
+/* ---------- 프로그램 업데이트 ---------- */
+// GitHub 에 올라가 있는 가장 새 버전
+async function readLatest() {
+  latest = null;
+  try {
+    const res = await fetch("app/latest.json", { cache: "no-store" });
+    const x = res.ok ? await res.json() : null;
+    if (x && Number.isInteger(x.version) && x.version > 0 && /^[0-9a-f]{64}$/.test(x.sha256)) latest = { version: x.version, sha256: x.sha256, date: str(x.date), note: str(x.note) };
+  } catch { }
+  drawUpdate();
+}
+const needs = m => !!latest && !(m.update && m.update.version >= latest.version);
+function drawUpdate() {
+  $("update").hidden = !now || !latest;
+  if ($("update").hidden) return;
+  const left = now.members.filter(needs).length, all = now.members.length;
+  $("upInfo").textContent = [`새 버전 ${latest.version}`, latest.date, latest.note].filter(Boolean).join(" · ");
+  $("upSent").textContent = !all ? "이 그룹에는 아직 아무도 없어요." : left ? `${all}명 중 ${all - left}명에게 보냈어요.` : "이 그룹 모두에게 보냈어요. 비서를 다음에 켤 때 바뀌어요.";
+  $("upAll").hidden = !left;
+}
+async function sendUpdate(m) {
+  const who = m ? [m] : now.members.filter(needs);
+  if (!who.length) return;
+  // 버튼을 누르는 순간의 가장 새 버전인지 다시 확인
+  const seen = latest && latest.sha256;
+  await readLatest();
+  if (!latest || latest.sha256 !== seen) throw new Error("새 버전 정보가 바뀌었어요. 다시 확인하고 눌러 주세요.");
+  const name = m ? m.name : `${groupTitle(now.name).replace(/ 설정$/, "")}의 ${who.length}명`;
+  if (!(await sure(`버전 ${latest.version}을 보낼까요?`, `받는 사람: ${name}\n비서가 새 버전을 받아 두고, 다음에 켤 때 바뀌어요. 보낸 뒤에는 취소할 수 없어요.`, "보내기"))) return;
+  const g = copy(now), spaces = new Set(who.map(x => x.space)), list = g.members.filter(x => spaces.has(x.space));
+  list.forEach(x => { x.update = { version: latest.version, sha256: latest.sha256 }; });
+  await store(g, list);
+  drawPeople();
+  say(`버전 ${latest.version}을 보냈어요.`);
+}
+$("upAll").onclick = () => run(() => sendUpdate());
 
 /* ---------- 그리기 ---------- */
 function drawGroups() {
@@ -480,20 +524,21 @@ function openForm(p) {
   $("editor").hidden = false;
 }
 function drawPeople() {
+  drawUpdate();
   $("people").hidden = false;
   $("list").replaceChildren();
   if (!now.members.length) $("list").append(el("p", { className: "note", textContent: "아직 아무도 없어요. 아래에서 추가해 주세요." }));
   now.members.forEach(m => {
     const mine = devices.filter(d => d.space === m.space);
     const info = el("div", {}, el("div", { className: "name" }, m.name + " ", ...(m.over ? [el("span", { className: "tag", textContent: "따로 설정함" })] : [])),
-      el("small", { textContent: mine.length ? "연결됨: " + mine.map(d => d.name).join(", ") : "연결된 기기가 없어요" }));
+      el("small", { textContent: mine.length ? "연결됨: " + mine.map(d => d.name).join(", ") : "연결된 기기가 없어요" }), ...(m.update ? [el("small", { style: "display:block", textContent: `버전 ${m.update.version} 보냄` })] : []));
     if (codes[m.space]) info.append(el("div", {}, el("span", { className: "code", textContent: codes[m.space] })), el("small", { textContent: "3일 안에 한 번만 쓸 수 있어요. 기기마다 하나씩 필요해요." }));
     $("list").append(el("div", { className: "person" }, el("span", { className: "face", ariaHidden: "true", textContent: Array.from(m.name)[0] }), info,
       el("div", { className: "acts" },
         btn("설정", async () => { if (await leave()) { openForm(m); $("editor").scrollIntoView(); } }),
         btn("메시지", () => openTalk(m)), btn("코드 만들기", () => makeCode(m)),
         el("details", { className: "more" }, el("summary", { textContent: "더 보기" }), el("div", { className: "acts" },
-          ...mine.map(d => btn(`${d.name} 연결 끊기`, () => cut(d), "plain")), btn("그룹 옮기기", () => move(m), "plain"), btn("목록에서 빼기", () => removePerson(m), "plain bad"))))));
+          ...mine.map(d => btn(`${d.name} 연결 끊기`, () => cut(d), "plain")), ...(needs(m) ? [btn(`버전 ${latest.version} 보내기`, () => sendUpdate(m), "plain")] : []), btn("그룹 옮기기", () => move(m), "plain"), btn("목록에서 빼기", () => removePerson(m), "plain bad"))))));
   });
 }
 function drawOthers() {
@@ -509,7 +554,7 @@ function openGroup(id) {
   $("many").hidden = true;
   closeTalk();
   drawGroups();
-  if (now) { openForm(); drawPeople(); }
+  if (now) { openForm(); drawPeople(); } else drawUpdate();
   drawOthers();
 }
 
@@ -722,6 +767,8 @@ onAuthStateChanged(auth, user => run(async () => {
   openGroup(groups[0] && groups[0].id);
   $("main").hidden = false;
   say("관리자로 로그인했어요.");
+  await readLatest();
+  if (now && latest) drawPeople();
 }));
 </script>
 </body>
