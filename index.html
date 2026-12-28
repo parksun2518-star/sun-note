@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="태양메모">
@@ -13,47 +13,152 @@
 <link rel="apple-touch-icon" sizes="180x180" href="icon-180.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <style>
-  body { font-family: "Malgun Gothic", sans-serif; background: #FFFBF2; color: #5A3A1A; max-width: 480px; margin: 0 auto; padding: 16px; }
-  section, .msg { background: white; border: 2px solid #FFDFB0; border-radius: 18px; padding: 14px; margin: 12px 0; }
-  .msg { background: #FFF3D6; white-space: pre-wrap; }
-  h2 { font-size: 16px; color: #E08A00; margin: 0 0 6px; }
-  input, button { font: inherit; font-size: 16px; padding: 9px 12px; border-radius: 12px; border: 1px solid #FFD9A0; box-sizing: border-box; }
-  input { background: white; color: inherit; }
-  #title, #code { width: 100%; margin-bottom: 8px; }
-  button { background: #FFE9CC; color: #7A4B1E; cursor: pointer; }
-  .line { display: flex; gap: 6px; flex-wrap: wrap; }
-  .row { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-top: 1px solid #FFEFD8; }
-  .row div { flex: 1; overflow-wrap: anywhere; }
-  .row small { display: block; color: #A08868; }
-  .row small.late { color: #E0524A; }
-  .row input { width: 22px; height: 22px; }
-  .done { color: #A08868; }
+  :root { --cPanel: #FFFBF2; --cLine: #FFDFB0; --cBtn: #FFE9CC; --cBtnText: #7A4B1E; --cHover: #FFD6A0; --cMini: #E09A3A; --cBubble: #FFFDF5; --cInput: #FFE3BD; --cHead: #E08A00; --cText: #5A3A1A; --cSub: #B09A80;
+    --soft: var(--cText); --soft: color-mix(in srgb, var(--cSub) 45%, var(--cText)); --head: var(--cBtnText); --strong: var(--cText); --strong: color-mix(in srgb, var(--cText) 60%, black); --late: #B3261E; }
+  * { box-sizing: border-box; min-width: 0; }
+  html { background: var(--cPanel); }
+  body { font: 16px/1.5 "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif; color: var(--cText); max-width: 520px; margin: 0 auto;
+    padding: max(14px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) calc(96px + env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); -webkit-tap-highlight-color: transparent; }
+  h1, h2, p { margin: 0; }
+  button, input, select { font: inherit; color: inherit; }
+  button { min-height: 44px; padding: 8px 16px; border: 0; border-radius: 14px; background: var(--cBtn); color: var(--cBtnText); cursor: pointer; }
+  button:active { background: var(--cHover); }
+  button.main { background: #FFC233; color: #3A2208; font-weight: bold; }
+  input, select { min-height: 46px; padding: 8px 12px; border: 1.5px solid var(--cInput); border-radius: 14px; background: white; width: 100%; appearance: none; -webkit-appearance: none; }
+  :focus-visible { outline: 3px solid var(--cMini); outline-offset: 2px; }
   [hidden] { display: none !important; }
+
+  header { display: flex; align-items: center; gap: 14px; padding: 4px 0 14px; }
+  header svg { width: 68px; height: 68px; flex: none; }
+  h1 { font-size: 23px; line-height: 1.25; }
+  #count { color: var(--soft); }
+  #status { color: var(--soft); font-size: 14px; }
+  #status:not(:empty) { background: var(--cBtn); color: var(--cBtnText); border-radius: 14px; padding: 9px 14px; margin-bottom: 12px; }
+
+  #join { text-align: center; padding: 6vh 8px 0; }
+  #join svg { width: 132px; height: 132px; }
+  #join h2 { font-size: 23px; margin: 14px 0 4px; }
+  #join p { color: var(--soft); margin-bottom: 20px; }
+  #code { text-align: center; font-size: 20px; letter-spacing: 1px; margin-bottom: 10px; }
+  #connect { width: 100%; }
+
+  .msg { position: relative; margin: 0 0 14px; padding: 13px 16px; background: var(--cBubble); border: 2px solid var(--cLine); border-radius: 20px; }
+  .msg::before { content: ""; position: absolute; left: 26px; top: -9px; width: 14px; height: 14px; background: var(--cBubble); border: solid var(--cLine); border-width: 2px 0 0 2px; transform: rotate(45deg); }
+  .msg p { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 17px; }
+  .msg button { margin-top: 10px; }
+
+  #write { position: sticky; top: 0; z-index: 2; background: var(--cPanel); padding: 6px 0 10px; }
+  #write form { display: flex; gap: 8px; }
+  #title { border-width: 2px; min-height: 50px; }
+  #add { flex: none; width: 50px; min-height: 50px; padding: 0; font-size: 24px; line-height: 1; }
+  #when { display: flex; flex-wrap: wrap; gap: 8px; padding-top: 8px; }
+  .chip { position: relative; display: inline-flex; align-items: center; min-height: 44px; padding: 6px 15px; border-radius: 22px; background: var(--cBtn); color: var(--cBtnText); font-size: 15px; overflow: hidden; }
+  .chip.on { background: var(--cBtnText); color: white; }
+  .chip input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; padding: 0; border: 0; }
+  .chip:focus-within { outline: 3px solid var(--cMini); outline-offset: 2px; }
+  .chip input::-webkit-calendar-picker-indicator { position: absolute; inset: 0; width: 100%; height: 100%; }
+
+  .part { margin-top: 16px; }
+  .part h2, #doneBox summary { font-size: 15px; color: var(--head); font-weight: bold; padding: 0 4px 6px; }
+  .part.late h2 { color: var(--late); }
+  .part h2 span { font-weight: normal; color: var(--soft); margin-left: 4px; }
+  .card { background: white; border: 1.5px solid var(--cLine); border-radius: 20px; overflow: hidden; }
+  .row { display: flex; align-items: center; }
+  .row + .row { border-top: 1px solid var(--cBtn); }
+  .row button { background: transparent; border-radius: 0; }
+  .check { flex: none; width: 52px; min-height: 56px; padding: 0; display: grid; place-items: center; }
+  .check i { width: 26px; height: 26px; border-radius: 50%; border: 2.5px solid var(--cMini); display: grid; place-items: center; }
+  .check i::after { content: ""; width: 11px; height: 6px; border: solid white; border-width: 0 0 3px 3px; transform: translateY(-1px) rotate(-45deg) scale(0); }
+  .check[aria-checked=true] i { background: var(--cMini); }
+  .check[aria-checked=true] i::after { transform: translateY(-1px) rotate(-45deg) scale(1); }
+  .text { flex: 1; text-align: left; padding: 11px 4px; color: var(--strong); font-size: 17px; font-weight: 700; line-height: 1.4; word-break: keep-all; overflow-wrap: anywhere; }
+  .text small { display: block; color: var(--soft); font-size: 14px; font-weight: 400; margin-top: 1px; }
+  .late .text small { color: var(--late); }
+  .done .text { color: var(--soft); font-weight: 400; text-decoration: line-through; }
+  .done .text small { text-decoration: none; display: inline-block; width: 100%; }
+  .star { flex: none; width: 48px; min-height: 56px; padding: 0; font-size: 21px; color: var(--cSub); }
+  .star[aria-pressed=true] { color: #E89A00; }
+  .empty { text-align: center; padding: 38px 16px; color: var(--soft); }
+  .empty b { display: block; color: var(--cText); font-size: 18px; }
+  #doneBox { margin-top: 24px; }
+  #doneBox summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; list-style: none; }
+  #doneBox summary::-webkit-details-marker { display: none; }
+  #doneBox summary::after { content: ""; width: 8px; height: 8px; border: solid; border-width: 0 2px 2px 0; transform: rotate(45deg); margin: -4px 0 0 9px; }
+  #doneBox[open] summary::after { transform: rotate(-135deg); margin-top: 4px; }
+
+  dialog { border: 0; padding: 20px 18px calc(20px + env(safe-area-inset-bottom)); width: 100%; max-width: 520px; margin: auto auto 0; border-radius: 26px 26px 0 0; background: var(--cPanel); color: inherit; max-height: 92dvh; overflow: auto; }
+  dialog::backdrop { background: rgb(40 25 10 / .45); }
+  dialog h2 { font-size: 19px; margin-bottom: 12px; }
+  dialog label { display: block; font-size: 14px; color: var(--soft); margin-bottom: 12px; }
+  dialog label input, dialog label select { display: block; margin-top: 4px; font-size: 16px; color: var(--cText); }
+  select { padding-right: 34px; background: white url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%23806040' stroke-width='2'%3E%3Cpath d='M1 1l5 5 5-5'/%3E%3C/svg%3E") no-repeat right 14px center; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .acts { display: flex; gap: 8px; margin-top: 6px; }
+  .acts .main { flex: 1; }
+  #erase { background: transparent; color: var(--late); }
+  #clear { min-height: 44px; background: transparent; padding: 4px 8px; margin: -8px 0 8px -8px; }
+
+  #toast { position: fixed; z-index: 3; left: 50%; transform: translateX(-50%); bottom: calc(20px + env(safe-area-inset-bottom)); display: flex; align-items: center; gap: 6px; width: max-content; max-width: calc(100% - 32px); background: #3A2208; color: white; border-radius: 16px; padding: 5px 6px 5px 18px; }
+  #toast button { background: transparent; color: #FFD98A; font-weight: bold; flex: none; }
 </style>
 </head>
 <body>
-<h1>☀️ 태양메모</h1>
-<p id="status">여는 중...</p>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="sun" viewBox="0 0 100 100">
+  <circle cx="50" cy="50" r="43" fill="none" stroke="#FFB400" stroke-width="10" stroke-linecap="round" stroke-dasharray="2 14.9"/>
+  <circle cx="50" cy="50" r="37" fill="#FFC94D"/><ellipse cx="38.5" cy="45.5" rx="4.5" ry="5.5" fill="#5A3A1A"/><ellipse cx="61.5" cy="45.5" rx="4.5" ry="5.5" fill="#5A3A1A"/>
+  <ellipse cx="28.5" cy="57" rx="6.5" ry="4" fill="#FF9A8A"/><ellipse cx="71.5" cy="57" rx="6.5" ry="4" fill="#FF9A8A"/><path d="M41 58Q50 70 59 58" fill="none" stroke="#8A3B2E" stroke-width="3"/>
+</symbol></svg>
 
 <section id="join" hidden>
+  <svg aria-hidden="true"><use href="#sun"/></svg>
   <h2>처음 한 번만 연결해요</h2>
-  <input id="code" placeholder="특별 코드" autocomplete="off" autocapitalize="characters">
-  <button id="connect">연결하기</button>
+  <p>받은 연결 코드를 넣어 주세요.</p>
+  <input id="code" placeholder="ABCD-EFGH-JKLM" aria-label="연결 코드" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" maxlength="24">
+  <button id="connect" class="main">연결하기</button>
 </section>
+
+<header id="head" hidden>
+  <svg aria-hidden="true"><use href="#sun"/></svg>
+  <div><h1 id="today"></h1><p id="count"></p></div>
+</header>
+<p id="status" role="status">여는 중...</p>
 
 <main id="main" hidden>
   <div id="messages"></div>
-  <section>
-    <input id="title" placeholder="할 일이나 메모" maxlength="200">
-    <div class="line">
-      <input id="due" type="date" aria-label="날짜">
-      <input id="time" type="time" aria-label="시간">
-      <button id="add">추가</button>
+  <div id="write">
+    <form id="form">
+      <input id="title" placeholder="할 일이나 메모" aria-label="할 일이나 메모" maxlength="200" enterkeyhint="done" autocomplete="off">
+      <button id="add" class="main" aria-label="추가">+</button>
+    </form>
+    <div id="when" hidden>
+      <button type="button" class="chip" id="chipToday">오늘</button>
+      <button type="button" class="chip" id="chipNext">내일</button>
+      <span class="chip" id="dueChip"><span id="dueText">날짜</span><input id="due" type="date" aria-label="날짜 고르기"></span>
+      <span class="chip" id="timeChip"><span id="timeText">시간</span><input id="time" type="time" aria-label="시간 고르기"></span>
     </div>
-  </section>
-  <section><h2>할 일</h2><div id="list"></div></section>
-  <section><h2>최근 완료</h2><div id="doneList"></div></section>
+  </div>
+  <div id="list"></div>
+  <details id="doneBox"><summary id="doneHead">완료한 일</summary><div id="doneList" class="card done"></div></details>
 </main>
+
+<dialog id="sheet" aria-labelledby="sheetHead">
+  <form id="editForm">
+    <h2 id="sheetHead">메모 고치기</h2>
+    <label>내용<input id="eTitle" maxlength="200" autocomplete="off"></label>
+    <div class="two">
+      <label>날짜<input id="eDue" type="date"></label>
+      <label>시간<input id="eTime" type="time"></label>
+    </div>
+    <button type="button" id="clear">날짜와 시간 지우기</button>
+    <label>반복<select id="eRule"><option value="">반복 없음</option><option value="D">매일</option><option value="W">매주</option><option value="M">매월</option></select></label>
+    <div class="acts">
+      <button type="button" id="erase">지우기</button>
+      <button type="button" id="close">닫기</button>
+      <button class="main">저장</button>
+    </div>
+  </form>
+</dialog>
+<div id="toast" role="status" hidden><span id="toastText"></span><button id="undo">되돌리기</button></div>
 
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
@@ -77,16 +182,53 @@ const say = text => { $("status").textContent = text; };
 const pad = (n, size = 2) => String(n).padStart(size, "0");
 const dayText = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 const stamp = d => `${dayText(d)} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
-let space = "";
+const today = () => dayText(new Date());
+const after = n => { const d = new Date(); d.setHours(12); d.setDate(d.getDate() + n); return dayText(d); };
+const WEEK = "일월화수목금토";
+const weekday = day => WEEK[new Date(day + "T12:00:00").getDay()];
+const shortDay = day => `${Number(day.slice(5, 7))}/${Number(day.slice(8, 10))} (${weekday(day)})`;
+let space = "", tasks = [], stops = [], editing = null;
 
-function fail(e) {
-  say(e.code === "permission-denied"
-    ? "연결할 수 없어요. 코드가 틀렸거나 이미 썼거나 기한이 지났을 수 있어요."
-    : "오류: " + (e.code || e.message));
+/* ---------- 메모장 색: 관리 페이지에서 정한 색. 비서 프로그램의 표와 같아야 함 ---------- */
+const COLOR_KEYS = ["cPanel", "cLine", "cBtn", "cBtnText", "cHover", "cMini", "cBubble", "cInput", "cHead", "cText", "cSub"];
+const COLORS = {
+  "sun":["해님","#FFFBF2","#FFDFB0","#FFE9CC","#7A4B1E","#FFD6A0","#E09A3A","#FFFDF5","#FFE3BD","#E08A00","#5A3A1A","#B09A80"],
+  "pink":["벚꽃","#FFF7F9","#F9C9D6","#FDE1E8","#8A2F4B","#F9C4D2","#D4678A","#FFFAFB","#F7D3DD","#C2406A","#4F2A36","#A07585"],
+  "blue":["하늘","#F5FAFF","#BBDCF5","#DDEEFB","#1F5580","#BEDDF5","#4A93C9","#FAFDFF","#CBE3F5","#2874AE","#233D52","#708A9C"],
+  "green":["새싹","#F7FBF3","#C6E0B4","#E2F1D8","#3C6328","#C9E3B8","#6FA34F","#FBFDF9","#D3E7C5","#4B8130","#2E4225","#768B6B"],
+  "purple":["라벤더","#FAF7FF","#D6C8F2","#EAE2FA","#583C8F","#D5C5F3","#8E6FCB","#FDFBFF","#DFD4F5","#6F4DB3","#3A2D55","#877B9C"],
+  "gray":["구름","#FAFAFA","#D5D5D5","#ECECEC","#444444","#D9D9D9","#808080","#FDFDFD","#DDDDDD","#5E5E5E","#333333","#7C7C7C"]
+};
+function paint(name) {
+  const c = Object.hasOwn(COLORS, name) ? COLORS[name] : COLORS.sun;
+  COLOR_KEYS.forEach((k, i) => document.documentElement.style.setProperty("--" + k, c[i + 1]));
+  document.querySelector("meta[name=theme-color]").content = c[1];
+}
+try { paint(localStorage.getItem("note-color")); } catch { }
+function readSettings(text) {
+  let color = "sun";
+  try { color = JSON.parse(text).color; } catch { }
+  paint(color);
+  try { localStorage.setItem("note-color", color); } catch { }
+}
+
+/* ---------- 저장 ---------- */
+async function fail(e, joining) {
+  if (e.code !== "permission-denied") { say(e.code ? "잠시 문제가 생겼어요. (" + e.code + ")" : e.message); return; }
+  if (joining) { say("연결할 수 없어요. 코드가 틀렸거나 이미 썼거나 기한이 지났을 수 있어요."); return; }
+  if (!space) return;   // 이미 끊긴 뒤에 늦게 온 것
+  // 관리 페이지에서 연결을 끊었는지 확인
+  try {
+    const device = await getDoc(doc(db, "devices", auth.currentUser.uid));
+    if (device.exists()) { say("저장하거나 불러오지 못했어요. 잠시 뒤에 다시 해 주세요."); return; }
+  } catch { return; }
+  stops.forEach(stop => stop()); stops = []; space = "";
+  show(false);
+  say("연결이 끊겼어요. 새 코드를 넣어 주세요.");
 }
 function taskRef(id) { return doc(db, "spaces", space, "tasks", id); }
 function change(id, data) {
-  updateDoc(taskRef(id), { ...data, updatedAt: serverTimestamp() }).catch(fail);
+  updateDoc(taskRef(id), { ...data, updatedAt: serverTimestamp() }).catch(e => fail(e));
 }
 function create(data) {
   const now = new Date();
@@ -95,7 +237,8 @@ function create(data) {
   setDoc(taskRef(id), {
     id, made, title: "", due: "", time: "", rule: "", star: false,
     done: false, doneAt: "", deleted: false, ...data, updatedAt: serverTimestamp()
-  }).catch(fail);
+  }).catch(e => fail(e));
+  return id;
 }
 function nextDay(rule, from) {
   const d = new Date(from);
@@ -109,85 +252,169 @@ function nextDay(rule, from) {
   return dayText(d);
 }
 function toggle(t) {
-  if (t.done) { change(t.id, { done: false, doneAt: "" }); return; }
+  if (t.done) { change(t.id, { done: false, doneAt: "" }); toast("다시 목록에 넣었어요."); return; }
   const doneAt = stamp(new Date());
-  if (!t.rule) { change(t.id, { done: true, doneAt }); return; }
-  create({ title: t.title, due: t.due, time: t.time, done: true, doneAt });
-  const today = dayText(new Date());
-  const base = t.due > today ? t.due : today;
-  change(t.id, { due: nextDay(t.rule, base + "T00:00:00") });
-}
-function addRow(parent, t) {
-  const row = document.createElement("div");
-  row.className = "row";
-  const check = document.createElement("input");
-  check.type = "checkbox";
-  check.checked = t.done;
-  check.setAttribute("aria-label", "완료");
-  check.onchange = () => toggle(t);
-  const text = document.createElement("div");
-  text.textContent = (t.star ? "★ " : "") + t.title;
-  if (t.done) text.className = "done";
-  const info = t.done ? t.doneAt.slice(5, 16) : [t.due.slice(5).replace("-", "/"), t.time, t.rule ? "반복" : ""].filter(Boolean).join(" ");
-  if (info) {
-    const small = document.createElement("small");
-    small.textContent = info;
-    if (!t.done && t.due && t.due < dayText(new Date())) { small.className = "late"; small.textContent += " · 지났어요"; }
-    text.append(small);
+  if (!t.rule) {
+    change(t.id, { done: true, doneAt });
+    toast("완료했어요!", () => change(t.id, { done: false, doneAt: "" }));
+    return;
   }
-  const del = document.createElement("button");
-  del.textContent = "×";
-  del.setAttribute("aria-label", "지우기");
-  del.onclick = () => { if (confirm("지울까요?")) change(t.id, { deleted: true }); };
-  row.append(check, text, del);
-  parent.append(row);
+  // 반복하는 일: 끝낸 것은 따로 남기고, 원래 것은 다음 날짜로 옮김
+  const copy = create({ title: t.title, due: t.due, time: t.time, done: true, doneAt });
+  const base = t.due > today() ? t.due : today();
+  const due = nextDay(t.rule, base + "T00:00:00");
+  change(t.id, { due });
+  toast(`완료했어요! 다음은 ${shortDay(due)}`, () => { change(t.id, { due: t.due }); change(copy, { deleted: true }); });
 }
-function draw(tasks) {
-  const live = tasks.filter(t => !t.deleted);
-  const key = t => (t.due || "9999") + (t.time || "99") + t.made;
-  const todo = live.filter(t => !t.done).sort((a, b) => (b.star - a.star) || (key(a) < key(b) ? -1 : 1));
-  const done = live.filter(t => t.done).sort((a, b) => (a.doneAt < b.doneAt ? 1 : -1)).slice(0, 10);
-  $("list").replaceChildren();
-  $("doneList").replaceChildren();
-  todo.forEach(t => addRow($("list"), t));
-  done.forEach(t => addRow($("doneList"), t));
-  if (!todo.length) $("list").textContent = "남은 일이 없어요!";
-  if (!done.length) $("doneList").textContent = "아직 없어요.";
-}
-function drawMessages(docs) {
-  $("messages").replaceChildren();
-  docs.forEach(d => {
-    const box = document.createElement("div");
-    box.className = "msg";
-    box.textContent = d.data().text + "\n";
-    const ok = document.createElement("button");
-    ok.textContent = "읽었어요";
-    ok.onclick = () => updateDoc(d.ref, { readAt: serverTimestamp() }).catch(fail);
-    box.append(ok);
-    $("messages").append(box);
-  });
-}
-async function open() {
-  const device = await getDoc(doc(db, "devices", auth.currentUser.uid));
-  if (!device.exists()) { $("join").hidden = false; say(""); return; }
-  space = device.data().space;
-  $("join").hidden = true;
-  $("main").hidden = false;
-  say("");
-  onSnapshot(collection(db, "spaces", space, "tasks"), s => draw(s.docs.map(d => d.data())), fail);
-  onSnapshot(query(collection(db, "spaces", space, "messages"), where("readAt", "==", null)), s => drawMessages(s.docs), fail);
+function erase(t) {
+  change(t.id, { deleted: true });
+  toast("지웠어요.", () => change(t.id, { deleted: false }));
 }
 
+/* ---------- 알림 줄 ---------- */
+let toastTimer = 0;
+function toast(text, undo) {
+  $("toastText").textContent = text;
+  $("undo").hidden = !undo;
+  $("toast").style.padding = undo ? "" : "13px 18px";
+  $("undo").onclick = () => { $("toast").hidden = true; undo(); };
+  $("toast").hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { $("toast").hidden = true; }, 6000);
+}
+
+/* ---------- 그리기 ---------- */
+function el(tag, props = {}, ...kids) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(props)) k in e ? e[k] = v : e.setAttribute(k, v);
+  e.append(...kids);
+  return e;
+}
+function ruleName(rule) {
+  if (rule === "D") return "매일";
+  if (/^W[0-6]$/.test(rule)) return `매주 ${WEEK[rule[1]]}요일`;
+  return /^M\d+$/.test(rule) ? `매월 ${rule.slice(1)}일` : "";
+}
+function rowOf(t, showDay) {
+  const info = t.done ? t.doneAt.slice(5, 16).replace("-", "/") + " 완료"
+    : [showDay && t.due ? shortDay(t.due) : "", t.time, ruleName(t.rule || "")].filter(Boolean).join(" · ");
+  return el("div", { className: "row" },
+    el("button", { type: "button", className: "check", role: "checkbox", "aria-checked": String(t.done), "aria-label": `${t.title} 완료`, onclick: () => toggle(t) }, el("i")),
+    el("button", { type: "button", className: "text", onclick: () => edit(t) }, t.title, ...(info ? [el("small", { textContent: info })] : [])),
+    ...(t.done ? [] : [el("button", { type: "button", className: "star", "aria-pressed": String(!!t.star), "aria-label": `${t.title} 중요`, textContent: t.star ? "★" : "☆", onclick: () => change(t.id, { star: !t.star }) })]));
+}
+function draw() {
+  const now = today(), next = after(1), d = new Date();
+  const live = tasks.filter(t => !t.deleted);
+  const key = t => (t.due || "9999") + (t.time || "99") + t.made;
+  const todo = live.filter(t => !t.done).sort((a, b) => (!!b.star - !!a.star) || (key(a) < key(b) ? -1 : 1));
+  const done = live.filter(t => t.done).sort((a, b) => (a.doneAt < b.doneAt ? 1 : -1));
+  const parts = [
+    ["지났어요", t => t.due && t.due < now, true, "part late"], ["오늘", t => t.due === now], ["내일", t => t.due === next],
+    ["다가오는 일", t => t.due > next, true], ["메모", t => !t.due]
+  ];
+  $("today").textContent = `${d.getMonth() + 1}월 ${d.getDate()}일 ${WEEK[d.getDay()]}요일`;
+  const n = todo.filter(t => t.due === now).length;
+  $("count").textContent = n ? `오늘 할 일이 ${n}개 있어요.` : "오늘 할 일은 없어요.";
+  $("list").replaceChildren(...parts.map(([name, test, showDay, cls]) => {
+    const list = todo.filter(test);
+    return list.length ? el("section", { className: cls || "part" }, el("h2", {}, name, el("span", { textContent: list.length })), el("div", { className: "card" }, ...list.map(t => rowOf(t, showDay)))) : "";
+  }));
+  if (!todo.length) $("list").replaceChildren(el("div", { className: "empty" }, el("b", { textContent: "남은 일이 없어요" }), "위 칸에 할 일을 적어 보세요."));
+  $("doneBox").hidden = !done.length;
+  $("doneHead").textContent = `완료한 일 ${done.length}`;
+  $("doneList").replaceChildren(...done.slice(0, 30).map(t => rowOf(t)));
+}
+function drawMessages(docs) {
+  $("messages").replaceChildren(...docs.map(d => el("div", { className: "msg" }, el("p", { textContent: d.data().text }),
+    el("button", { type: "button", textContent: "읽었어요", onclick: () => updateDoc(d.ref, { readAt: serverTimestamp() }).catch(e => fail(e)) }))));
+}
+function show(on) {
+  $("join").hidden = on;
+  $("main").hidden = $("head").hidden = !on;
+}
+
+/* ---------- 고치기 창 ---------- */
+function edit(t) {
+  editing = t;
+  $("eTitle").value = t.title; $("eDue").value = t.due; $("eTime").value = t.time; $("eRule").value = (t.rule || "").slice(0, 1);
+  $("sheet").showModal();
+  document.activeElement.blur();   // 자판이 바로 올라와 화면을 가리지 않게
+}
+$("close").onclick = () => $("sheet").close();
+$("sheet").onclick = e => { if (e.target === $("sheet")) $("sheet").close(); };
+$("clear").onclick = () => { $("eDue").value = $("eTime").value = $("eRule").value = ""; };
+$("erase").onclick = () => { $("sheet").close(); erase(editing); };
+$("editForm").onsubmit = e => {
+  e.preventDefault();
+  const t = editing, v = { title: $("eTitle").value.trim(), time: $("eTime").value, due: $("eDue").value, rule: $("eRule").value };
+  if (!v.title) { $("eTitle").focus(); return; }
+  if (!v.due && (v.time || v.rule)) v.due = today();
+  if (v.rule === (t.rule || "").slice(0, 1) && v.due === t.due) v.rule = t.rule || "";
+  else if (v.rule === "W") v.rule += new Date(v.due + "T12:00:00").getDay();
+  else if (v.rule === "M") v.rule += Number(v.due.slice(8));
+  // 바꾼 칸만 보냄: 그 사이 비서에서 고친 다른 칸을 덮지 않게
+  const data = Object.fromEntries(Object.entries(v).filter(([k, x]) => x !== (t[k] || "")));
+  $("sheet").close();
+  if (Object.keys(data).length) { change(t.id, data); toast("고쳤어요."); }
+};
+
+/* ---------- 적기 ---------- */
+function drawWhen() {
+  const due = $("due").value, time = $("time").value, other = due && due !== today() && due !== after(1);
+  $("when").hidden = !($("title").value || due || time);
+  $("chipToday").classList.toggle("on", due === today());
+  $("chipNext").classList.toggle("on", due === after(1));
+  $("dueChip").classList.toggle("on", !!other);
+  $("dueText").textContent = other ? shortDay(due) : "날짜";
+  $("timeChip").classList.toggle("on", !!time);
+  $("timeText").textContent = time || "시간";
+}
+const pickDay = day => { $("due").value = $("due").value === day ? "" : day; drawWhen(); };
+$("chipToday").onclick = () => pickDay(today());
+$("chipNext").onclick = () => pickDay(after(1));
+$("title").oninput = $("due").oninput = $("time").oninput = $("due").onchange = $("time").onchange = drawWhen;
+for (const id of ["due", "time"]) $(id).onclick = () => { try { $(id).showPicker(); } catch { } };
+$("form").onsubmit = e => {
+  e.preventDefault();
+  const title = $("title").value.trim();
+  if (!title) return;
+  const time = $("time").value;
+  create({ title, time, due: $("due").value || (time ? today() : "") });
+  $("title").value = $("due").value = $("time").value = "";
+  drawWhen();
+};
+
+/* ---------- 연결 ---------- */
+async function open() {
+  const device = await getDoc(doc(db, "devices", auth.currentUser.uid));
+  if (!device.exists()) { show(false); say(""); return; }
+  space = device.data().space;
+  draw();
+  show(true);
+  net();
+  stops = [
+    onSnapshot(collection(db, "spaces", space, "tasks"), s => { tasks = s.docs.map(d => d.data()); draw(); }, e => fail(e)),
+    onSnapshot(query(collection(db, "spaces", space, "messages"), where("readAt", "==", null)), s => drawMessages(s.docs), e => fail(e)),
+    onSnapshot(doc(db, "spaces", space), s => readSettings(s.exists() ? s.data().settings : ""), () => { })
+  ];
+}
+const net = () => { if (space) say(navigator.onLine ? "" : "인터넷이 끊겼어요. 지금 적어도 연결되면 저절로 맞춰져요."); };
+addEventListener("online", net);
+addEventListener("offline", net);
 document.addEventListener("visibilitychange", async () => {
   if (document.visibilityState !== "visible" || !space) return;
+  draw();   // 날짜가 바뀌었을 수 있음
   try { await disableNetwork(db); await enableNetwork(db); } catch (e) { fail(e); }
 });
 
 $("connect").onclick = async () => {
   $("connect").disabled = true;
   try {
-    const code = $("code").value.trim().toUpperCase();
-    if (!/^[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(code)) throw new Error("코드를 줄표(-)까지 그대로 적어 주세요.");
+    const plain = $("code").value.toUpperCase().replace(/[^A-Z0-9]/g, "");
+    if (plain.length !== 12) throw new Error("코드 12자리를 다시 확인해 주세요.");
+    const code = plain.match(/.{4}/g).join("-");
+    say("연결하는 중...");
     const uid = auth.currentUser.uid;
     const inviteRef = doc(db, "invites", code);
     const invite = await getDoc(inviteRef);
@@ -196,18 +423,12 @@ $("connect").onclick = async () => {
     batch.set(doc(db, "devices", uid), { space: invite.data().space, code, name: "휴대폰", createdAt: serverTimestamp() });
     batch.update(inviteRef, { usedBy: uid });
     await batch.commit();
+    $("code").value = "";
     await open();
-  } catch (e) { fail(e); }
+  } catch (e) { fail(e, true); }
   $("connect").disabled = false;
 };
-$("add").onclick = () => {
-  const title = $("title").value.trim();
-  if (!title) return;
-  const time = $("time").value;
-  create({ title, time, due: $("due").value || (time ? dayText(new Date()) : "") });
-  $("title").value = $("due").value = $("time").value = "";
-};
-$("title").onkeydown = e => { if (e.key === "Enter" && !e.isComposing) $("add").click(); };
+$("code").onkeydown = e => { if (e.key === "Enter" && !e.isComposing) $("connect").click(); };
 
 (async () => {
   try {
