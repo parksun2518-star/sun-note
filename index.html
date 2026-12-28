@@ -53,7 +53,7 @@
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { initializeFirestore, persistentLocalCache, collection, doc, getDoc, setDoc, updateDoc, writeBatch, onSnapshot, query, where, serverTimestamp }
+import { disableNetwork, enableNetwork, initializeFirestore, persistentLocalCache, collection, doc, getDoc, setDoc, updateDoc, writeBatch, onSnapshot, query, where, serverTimestamp }
   from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 // "note" 이름을 따로 써서 관리 페이지 로그인과 섞이지 않게 함
@@ -172,6 +172,11 @@ async function open() {
   onSnapshot(collection(db, "spaces", space, "tasks"), s => draw(s.docs.map(d => d.data())), fail);
   onSnapshot(query(collection(db, "spaces", space, "messages"), where("readAt", "==", null)), s => drawMessages(s.docs), fail);
 }
+
+document.addEventListener("visibilitychange", async () => {
+  if (document.visibilityState !== "visible" || !space) return;
+  try { await disableNetwork(db); await enableNetwork(db); } catch (e) { fail(e); }
+});
 
 $("connect").onclick = async () => {
   $("connect").disabled = true;
