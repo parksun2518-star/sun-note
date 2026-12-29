@@ -165,7 +165,7 @@
   #pushSheet input[type=checkbox] { width: 24px; height: 24px; min-height: 0; margin: 0; padding: 0; appearance: auto; -webkit-appearance: auto; flex: none; }
   #pushOpen { display: block; margin: 0 auto; background: transparent; color: var(--soft); text-decoration: underline; text-underline-offset: 4px; font-size: 15px; }
   .msg p { white-space: pre-line; }
-  #linkOpen, #clubOpen { display: block; margin: 0 auto; background: transparent; color: var(--soft); text-decoration: underline; text-underline-offset: 4px; font-size: 15px; }
+  #linkOpen, #clubOpen, #mealSwitch { display: block; margin: 0 auto; background: transparent; color: var(--soft); text-decoration: underline; text-underline-offset: 4px; font-size: 15px; }
   #linkSheet ol { margin: 0; padding-left: 22px; }
   #linkSheet li { margin-bottom: 4px; }
   #linkCode { margin: 14px 0 8px; padding: 16px 8px; text-align: center; background: white; border: 2px solid var(--cLine); border-radius: 18px; font-size: clamp(20px, 6.6vw, 27px); font-weight: 700; letter-spacing: 1px; color: var(--strong); min-height: 70px; user-select: all; -webkit-user-select: all; }
@@ -223,6 +223,7 @@
   <div class="links">
     <button type="button" id="clubOpen" hidden>공유 모임</button>
     <button type="button" id="pushOpen">알림 받기</button>
+    <button type="button" id="mealSwitch" hidden></button>
     <button type="button" id="linkOpen">노트북 연결하기</button>
   </div>
 </main>
@@ -578,7 +579,10 @@ function draw() {
   $("mode").setAttribute("aria-checked", String(isCal()));
   $("cal").hidden = !isCal();
   $("clubOpen").hidden = !(features.share && clubsReady);
-  $("mealBar").hidden = !features.meal;
+  const noMeal = recall("note-meal") === "off";   // 이 휴대폰에서 스스로 끈 것
+  $("mealBar").hidden = !features.meal || noMeal;
+  $("mealSwitch").hidden = !features.meal;
+  $("mealSwitch").textContent = noMeal ? "오늘의 급식 켜기" : "오늘의 급식 끄기";
   if (isCal()) { $("doneBox").hidden = true; drawCal(live); return; }
   $("calShow").hidden = true;
   $("list").replaceChildren(...parts.map(([name, test, showDay, cls]) => {
@@ -736,6 +740,12 @@ function openSchool() {
   $("schoolSheet").showModal();
 }
 $("mealOpen").onclick = () => { if ($("mealBox").hidden) showMeal(); else closeMeal(); };
+$("mealSwitch").onclick = () => {
+  const off = recall("note-meal") !== "off";
+  remember("note-meal", off ? "off" : "");
+  closeMeal(); draw();
+  toast(off ? "급식 버튼을 숨겼어요. 여기서 다시 켤 수 있어요." : "맨 위에 급식 버튼이 다시 보여요.");
+};
 $("schoolClose").onclick = () => $("schoolSheet").close();
 $("schoolSheet").onclick = e => { if (e.target === $("schoolSheet")) $("schoolSheet").close(); };
 $("schoolForm").onsubmit = async e => {
