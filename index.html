@@ -153,6 +153,18 @@
   .acts .main { flex: 1; }
   #clear { min-height: 44px; background: transparent; padding: 4px 8px; margin: -8px 0 8px -8px; }
 
+  #mealBar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 0 0 12px; }
+  #mealBox { flex: 1 1 100%; background: var(--cBubble); border: 2px solid var(--cLine); border-radius: 20px; padding: 12px 16px; }
+  #mealBox p { overflow-wrap: anywhere; word-break: keep-all; margin: 0 0 6px; }
+  #mealBox button { min-height: 44px; background: transparent; padding: 4px 0; margin-right: 18px; text-decoration: underline; text-underline-offset: 3px; font-size: 14px; }
+  #schoolList button { display: block; width: 100%; text-align: left; margin-bottom: 8px; }
+  #schoolList small { display: block; color: var(--soft); }
+  #pushSheet .line, #sayTo { font-size: 16px; }
+  #pushSheet .line { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 48px; margin: 0; color: inherit; }
+  #pushSheet .line select { width: auto; margin: 0; }
+  #pushSheet input[type=checkbox] { width: 24px; height: 24px; min-height: 0; margin: 0; padding: 0; appearance: auto; -webkit-appearance: auto; flex: none; }
+  #pushOpen { display: block; margin: 0 auto; background: transparent; color: var(--soft); text-decoration: underline; text-underline-offset: 4px; font-size: 15px; }
+  .msg p { white-space: pre-line; }
   #linkOpen, #clubOpen { display: block; margin: 0 auto; background: transparent; color: var(--soft); text-decoration: underline; text-underline-offset: 4px; font-size: 15px; }
   #linkSheet ol { margin: 0; padding-left: 22px; }
   #linkSheet li { margin-bottom: 4px; }
@@ -187,6 +199,7 @@
 <main id="main" hidden>
   <div id="messages"></div>
   <div id="asks"></div>
+  <div id="mealBar" hidden><button type="button" class="chip" id="mealOpen" aria-expanded="false">오늘의 급식</button><div id="mealBox" role="status" hidden></div></div>
   <div id="write">
     <form id="form">
       <textarea id="title" rows="1" placeholder="할 일이나 메모" aria-label="할 일이나 메모" maxlength="2000" enterkeyhint="done" autocomplete="off"></textarea>
@@ -209,6 +222,7 @@
   <details id="doneBox"><summary id="doneHead">완료한 일</summary><div id="doneList" class="card done"></div></details>
   <div class="links">
     <button type="button" id="clubOpen" hidden>공유 모임</button>
+    <button type="button" id="pushOpen">알림 받기</button>
     <button type="button" id="linkOpen">노트북 연결하기</button>
   </div>
 </main>
@@ -241,10 +255,38 @@
   <p id="linkNote"></p>
   <div class="acts"><button type="button" id="linkNew">새 코드</button><button type="button" id="linkClose" class="main">닫기</button></div>
 </dialog>
+<dialog id="pushSheet" aria-labelledby="pushHead">
+  <h2 id="pushHead">알림 받기</h2>
+  <p id="pushNote" role="status" style="margin:0 0 10px"></p>
+  <div id="pushSet" hidden>
+    <label class="line">시작 알림<select id="pushAm"></select></label>
+    <label class="line">마무리 알림<select id="pushPm"></select></label>
+    <label class="line">모임 수락 부탁<input id="pushAsk" type="checkbox"></label>
+    <label class="line">메시지<input id="pushMsg" type="checkbox"></label>
+    <p style="font-size:14px;color:var(--soft)">시작과 마무리 알림은 주말과 공휴일에 쉬어요. 알림은 몇 분 늦을 수 있어요.</p>
+  </div>
+  <div class="acts"><button type="button" id="pushOff" hidden>알림 끄기</button><button type="button" id="pushOn" class="main" hidden>알림 켜기</button><button type="button" id="pushClose">닫기</button></div>
+</dialog>
+<dialog id="saySheet" aria-labelledby="sayHead">
+  <form id="sayForm">
+    <h2 id="sayHead">메시지 보내기</h2>
+    <label>받는 사람<select id="sayTo"></select></label>
+    <label>내용<textarea id="sayText" rows="3" maxlength="200"></textarea></label>
+    <p id="sayNote" role="status"></p>
+    <div class="acts"><button type="button" id="sayClose">닫기</button><button class="main">보내기</button></div>
+  </form>
+</dialog>
+<dialog id="schoolSheet" aria-labelledby="schoolHead">
+  <h2 id="schoolHead">급식을 볼 학교</h2>
+  <form id="schoolForm" class="pair" style="display:flex;gap:8px"><input id="schoolName" maxlength="30" aria-label="학교 이름" placeholder="예: 햇살고등학교" autocomplete="off" enterkeyhint="search"><button class="main" style="flex:none">찾기</button></form>
+  <p id="schoolNote" role="status" style="margin:10px 0"></p>
+  <div id="schoolList"></div>
+  <div class="acts"><button type="button" id="schoolClose">닫기</button></div>
+</dialog>
 <dialog id="clubSheet" aria-labelledby="clubHead">
   <h2 id="clubHead">공유 모임</h2>
   <div id="clubList"></div>
-  <label>모임에서 보일 내 이름<input id="clubMe" maxlength="20" autocomplete="off" placeholder="예: 김쌤"></label>
+  <label>새 모임에서 쓸 내 이름<input id="clubMe" maxlength="20" autocomplete="off" placeholder="예: 김쌤"></label>
   <h3>받은 코드로 들어가기</h3>
   <form id="clubJoin" class="pair"><input id="clubCode" maxlength="24" aria-label="초대 코드" placeholder="ABCD-EFGH-JKLM" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false"><button class="main">들어가기</button></form>
   <h3>새로 만들기</h3>
@@ -284,7 +326,7 @@ const shortDay = day => `${Number(day.slice(5, 7))}/${Number(day.slice(8, 10))} 
 let space = "", tasks = [], stops = [], editing = null;
 const remember = (k, v) => { try { localStorage.setItem(k, v); } catch { } };
 const recall = k => { try { return localStorage.getItem(k) || ""; } catch { return ""; } };
-let features = { calendar: true, share: true };
+let features = { calendar: true, share: true, meal: true };
 let calendar = recall("note-mode") === "cal", picked = today(), month = picked.slice(0, 7);
 let shareTo = "";            // 새 메모를 공유할 모임. 비어 있으면 나만
 const clubs = new Map();     // 내가 들어간 공유 모임
@@ -325,7 +367,7 @@ try { paint(localStorage.getItem("note-color")); } catch { }
 function readSettings(text) {
   let color = "sun", f = {};
   try { const x = JSON.parse(text); color = x.color; f = x.features || {}; } catch { }
-  features = { calendar: f.calendar !== false, share: f.share !== false };
+  features = { calendar: f.calendar !== false, share: f.share !== false, meal: f.meal !== false };
   paint(color);
   draw();
   try { localStorage.setItem("note-color", color); } catch { }
@@ -343,7 +385,7 @@ async function fail(e, joining) {
   } catch { return; }
   stops.forEach(stop => stop()); stops = []; space = "";
   [...clubs.values()].forEach(dropClub);
-  $("linkSheet").close(); $("sheet").close(); $("clubSheet").close();
+  $("linkSheet").close(); $("sheet").close(); $("clubSheet").close(); $("pushSheet").close(); $("saySheet").close(); remember("note-push", "");
   show(false);
   say("연결이 끊겼어요. 새 코드를 넣어 주세요.");
 }
@@ -536,6 +578,7 @@ function draw() {
   $("mode").setAttribute("aria-checked", String(isCal()));
   $("cal").hidden = !isCal();
   $("clubOpen").hidden = !(features.share && clubsReady);
+  $("mealBar").hidden = !features.meal;
   if (isCal()) { $("doneBox").hidden = true; drawCal(live); return; }
   $("calShow").hidden = true;
   $("list").replaceChildren(...parts.map(([name, test, showDay, cls]) => {
@@ -649,6 +692,69 @@ $("form").onsubmit = e => {
   draw(); drawWhen();
 };
 $("title").onkeydown = e => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); $("form").requestSubmit(); } };
+
+/* ---------- 오늘의 급식 (나이스 교육정보 개방 포털) ----------
+   학교는 이 휴대폰에만 저장. 보내는 것은 학교 이름이나 학교 번호, 날짜뿐. 인증키 없이는 한 번에 5개까지 옴 */
+let school = null, mealGot = null, findTurn = 0;
+try { school = JSON.parse(recall("note-school") || "null"); } catch { }
+async function neis(what, ask) {
+  let x;
+  try {
+    const stop = new AbortController(), timer = setTimeout(() => stop.abort(), 12000);
+    const res = await fetch(`https://open.neis.go.kr/hub/${what}?${new URLSearchParams({ Type: "json", pIndex: 1, pSize: 5, ...ask })}`, { signal: stop.signal, referrerPolicy: "no-referrer" });
+    x = await res.json();
+    clearTimeout(timer);
+  } catch { throw new Error("급식 정보를 받지 못했어요. 인터넷을 확인하고 잠시 뒤에 다시 해 주세요."); }
+  if (x[what]) return { total: x[what][0].head[0].list_total_count, rows: x[what][1].row };
+  if (x.RESULT && x.RESULT.CODE === "INFO-200") return { total: 0, rows: [] };   // 해당하는 것이 없음
+  throw new Error("급식 정보를 받지 못했어요. 잠시 뒤에 다시 해 주세요.");
+}
+// 괄호 안 숫자는 알레르기 번호라서 뺌
+const dishes = text => text.split(/<br\s*\/?>/).map(t => t.replace(/\(\s*\d[\d.,\s]*\)/g, "").replace(/&amp;/g, "&").trim()).filter(Boolean).join(", ");
+function mealSay(...parts) {
+  $("mealBox").replaceChildren(...parts, el("button", { type: "button", textContent: "학교 바꾸기", onclick: openSchool }), el("button", { type: "button", textContent: "접기", onclick: closeMeal }));
+  $("mealBox").hidden = false;
+  $("mealOpen").setAttribute("aria-expanded", "true");
+}
+function closeMeal() { $("mealBox").hidden = true; $("mealOpen").setAttribute("aria-expanded", "false"); }
+async function showMeal() {
+  if (!school) { openSchool(); return; }
+  const mine = school, day = today(), key = mine.code + "/" + day, p = text => el("p", { textContent: text });
+  if (!mealGot || mealGot.key !== key) {
+    mealSay(p("급식표를 보고 올게요."));
+    try {
+      const { rows } = await neis("mealServiceDietInfo", { ATPT_OFCDC_SC_CODE: mine.office, SD_SCHUL_CODE: mine.code, MLSV_YMD: day.replaceAll("-", "") });
+      if (school !== mine) return;
+      if (!rows.length) { mealSay(p(`오늘은 ${mine.name} 급식이 없어요.`)); return; }
+      mealGot = { key, rows: rows.map(r => [r.MMEAL_SC_NM, dishes(r.DDISH_NM)]) };
+    } catch (e) { if (school === mine) mealSay(p(e.message)); return; }
+  }
+  mealSay(p(`오늘 ${mine.name} 급식이에요.`), ...mealGot.rows.map(([kind, text]) => el("p", {}, el("b", { textContent: kind + " " }), text)));
+}
+function openSchool() {
+  $("schoolNote").textContent = ""; $("schoolList").replaceChildren(); $("schoolName").value = "";
+  $("schoolSheet").showModal();
+}
+$("mealOpen").onclick = () => { if ($("mealBox").hidden) showMeal(); else closeMeal(); };
+$("schoolClose").onclick = () => $("schoolSheet").close();
+$("schoolSheet").onclick = e => { if (e.target === $("schoolSheet")) $("schoolSheet").close(); };
+$("schoolForm").onsubmit = async e => {
+  e.preventDefault();
+  const name = $("schoolName").value.trim(), turn = ++findTurn, note = t => { $("schoolNote").textContent = t; };
+  $("schoolList").replaceChildren();
+  if (name.length < 2) { note("학교 이름을 두 글자 넘게 적어 주세요."); return; }
+  note("찾고 있어요.");
+  try {
+    const { total, rows } = await neis("schoolInfo", { SCHUL_NM: name });
+    if (turn !== findTurn) return;
+    note(!rows.length ? "그런 학교를 못 찾았어요. 이름을 다시 확인해 주세요." : total > rows.length ? `${total}곳 가운데 ${rows.length}곳만 보여요. 없으면 이름을 더 자세히 적어 주세요.` : "우리 학교를 눌러 주세요.");
+    $("schoolList").replaceChildren(...rows.map(r => el("button", { type: "button", onclick: () => {
+      school = { office: r.ATPT_OFCDC_SC_CODE, code: r.SD_SCHUL_CODE, name: r.SCHUL_NM };
+      remember("note-school", JSON.stringify(school));
+      $("schoolSheet").close(); showMeal();
+    } }, r.SCHUL_NM, el("small", { textContent: r.ORG_RDNMA || r.LCTN_SC_NM || "" }))));
+  } catch (x) { if (turn === findTurn) note(x.message); }
+};
 
 /* ---------- 공유 모임 ---------- */
 let clubsReady = false;      // 보안 규칙이 아직 없으면 버튼을 보이지 않음
@@ -819,13 +925,15 @@ function drawClubs() {
         return k;
       }))));
     if (own && c.code) box.append(el("div", { className: "line" }, el("span", { className: "code", textContent: c.code }), el("small", { textContent: "24시간 동안" })));
-    box.append(el("div", { className: "acts" }, ...(own ? [
+    const mine = b("내 이름 바꾸기", async () => { const name = (prompt("이 모임에서 보일 내 이름", d.names[space] || "") || "").trim().slice(0, 20); if (!name || name === d.names[space]) return ""; await setClub(c, { ["names." + space]: name }); return "이름을 바꿨어요."; });
+    if (canSay && !d.off && d.members.length > 1) box.append(el("div", { className: "acts" }, el("button", { type: "button", className: "main", textContent: "메시지 보내기", onclick: () => openSay(c) })));
+    box.append(el("div", { className: "acts" }, ...(own || !d.off ? [mine] : []), ...(own ? [
       b("초대 코드", async () => {
         const code = letters12();
         await soon(setDoc(doc(db, "clubcodes", code), { club: c.id, name: d.name, createdAt: serverTimestamp(), expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000) }));
         c.code = code; return "코드를 보내 주세요. 들어오려는 사람은 수락해야 들어와요.";
       }, "main"),
-      b("이름 바꾸기", async () => { const name = (prompt("모임 이름", d.name) || "").trim().slice(0, 20); if (!name || name === d.name) return ""; await setClub(c, { name }); return "바꿨어요."; }),
+      b("모임 이름 바꾸기", async () => { const name = (prompt("모임 이름", d.name) || "").trim().slice(0, 20); if (!name || name === d.name) return ""; await setClub(c, { name }); return "바꿨어요."; }),
       b(d.off ? "다시 켜기" : "모임 끄기", async () => { await setClub(c, { off: !d.off }); return d.off ? "다시 켰어요." : "껐어요. 일정은 남아 있고, 다시 켜면 보여요."; }),
       b("지우기", async () => { if (!confirm(`'${d.name}' 모임을 지울까요? 공유 일정도 모두 사라지고 되돌릴 수 없어요. 잠시 숨기려면 '모임 끄기'를 써 주세요.`)) return ""; return removeClub(c); })
     ] : [b("모임에서 나가기", async () => {
@@ -839,6 +947,91 @@ function drawClubs() {
 $("clubOpen").onclick = () => { $("clubNote").textContent = ""; if (!$("clubMe").value) $("clubMe").value = recall("note-name"); $("clubSheet").showModal(); document.activeElement.blur(); drawClubs(); };
 $("clubClose").onclick = () => $("clubSheet").close();
 $("clubSheet").onclick = e => { if (e.target === $("clubSheet")) $("clubSheet").close(); };
+
+/* ---------- 휴대폰 알림: 알림 주소와 받을 것을 저장해 두면 구글 Apps Script 가 보냄 ---------- */
+const VAPID = "BF9LLXvb_dNSjtSir6FyhS2bmVyqWgXkLZ6nHDWktHq9PMdn6sPgYUFoeU397RcHK6LThOp-9NNwLKLmIurdSIY";   // 공개 키
+const PUSH_FIRST = { am: "09:00", pm: "16:00", ask: true, msg: true };
+const pushRef = () => doc(db, "pushes", auth.currentUser.uid);
+let pushNow = null;
+const pushSay = t => { $("pushNote").textContent = t; };
+for (const [id, a, b] of [["pushAm", 6, 12], ["pushPm", 12, 21]]) {
+  $(id).append(el("option", { value: "", textContent: "안 받기" }));
+  for (let m = a * 60; m <= b * 60; m += 30) { const t = pad(Math.floor(m / 60)) + ":" + pad(m % 60); $(id).append(el("option", { value: t, textContent: t })); }
+}
+async function pushToken() {
+  const { getMessaging, getToken, isSupported } = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging.js");
+  if (!(await isSupported())) throw new Error("이 휴대폰에서는 알림을 쓸 수 없어요. 아이폰은 iOS 16.4부터 돼요.");
+  await navigator.serviceWorker.register("sw.js");
+  return getToken(getMessaging(app), { vapidKey: VAPID, serviceWorkerRegistration: await navigator.serviceWorker.ready });
+}
+const pushFail = e => pushSay(e.code === "permission-denied" ? "아직 알림을 쓸 수 없어요. 관리자에게 알려 주세요." : e.code ? "하지 못했어요. 인터넷을 확인하고 다시 해 주세요. (" + e.code + ")" : e.message);
+function drawPush() {
+  $("pushSet").hidden = $("pushOff").hidden = !pushNow;
+  $("pushOn").hidden = !!pushNow;
+  if (!pushNow) return;
+  $("pushAm").value = pushNow.am; $("pushPm").value = pushNow.pm; $("pushAsk").checked = pushNow.ask; $("pushMsg").checked = pushNow.msg;
+}
+$("pushOpen").onclick = async () => {
+  $("pushSheet").showModal();
+  $("pushSet").hidden = $("pushOn").hidden = $("pushOff").hidden = true;
+  if (/iPhone|iPad/.test(navigator.userAgent) && !navigator.standalone) { pushSay("홈 화면에 추가한 태양메모 아이콘으로 열어야 알림을 켤 수 있어요."); return; }
+  if (!("Notification" in window) || !("serviceWorker" in navigator)) { pushSay("이 휴대폰에서는 알림을 쓸 수 없어요. 아이폰은 iOS 16.4부터 돼요."); return; }
+  pushSay("확인하고 있어요.");
+  try {
+    const d = await soon(getDoc(pushRef()));
+    pushNow = d.exists() && d.data().space === space && Notification.permission === "granted" ? d.data() : null;
+    pushSay(pushNow ? "받을 알림을 골라 주세요. 바꾸면 바로 저장돼요." : "아래 버튼을 누르고, 물어보면 '허용'을 눌러 주세요.");
+    drawPush();
+  } catch (e) { pushFail(e); }
+};
+$("pushOn").onclick = async () => {
+  $("pushOn").disabled = true;
+  try {
+    if (await Notification.requestPermission() !== "granted") throw new Error("알림이 허용되지 않았어요. 휴대폰 설정의 알림에서 태양메모를 켜 주세요.");   // 누른 바로 그때 물어봐야 함
+    pushSay("켜고 있어요.");
+    const next = { space, token: await soon(pushToken()), ...PUSH_FIRST, at: serverTimestamp() };
+    await soon(setDoc(pushRef(), next));
+    pushNow = next; remember("note-push", next.token);
+    drawPush(); pushSay("알림을 켰어요. 받을 알림을 골라 주세요.");
+  } catch (e) { pushFail(e); }
+  $("pushOn").disabled = false;
+};
+$("pushOff").onclick = async () => {
+  try { await soon(deleteDoc(pushRef())); pushNow = null; remember("note-push", ""); drawPush(); pushSay("알림을 껐어요."); } catch (e) { pushFail(e); }
+};
+for (const id of ["pushAm", "pushPm", "pushAsk", "pushMsg"]) $(id).onchange = async () => {
+  const next = { am: $("pushAm").value, pm: $("pushPm").value, ask: $("pushAsk").checked, msg: $("pushMsg").checked };
+  try { await soon(updateDoc(pushRef(), { ...next, at: serverTimestamp() })); Object.assign(pushNow, next); pushSay("저장했어요."); } catch (e) { drawPush(); pushFail(e); }
+};
+$("pushClose").onclick = () => $("pushSheet").close();
+// 알림 주소는 가끔 바뀌므로 열 때마다 확인
+async function pushCheck() {
+  const old = recall("note-push");
+  if (!old || !("Notification" in window) || Notification.permission !== "granted") return;
+  try { const token = await pushToken(); if (token !== old) { await updateDoc(pushRef(), { token, at: serverTimestamp() }); remember("note-push", token); } } catch { }
+}
+
+/* ---------- 메시지 보내기: 관리자가 허용한 사람만 ---------- */
+let canSay = false, sayClub = null;
+function openSay(c) {
+  sayClub = c;
+  $("sayHead").textContent = `${c.data.name} · 메시지 보내기`;
+  $("sayTo").replaceChildren(el("option", { value: "", textContent: "모두" }), ...c.data.members.filter(m => m !== space).map(m => el("option", { value: m, textContent: c.data.names[m] || "이름 없음" })));
+  $("sayText").value = ""; $("sayNote").textContent = "";
+  $("saySheet").showModal();
+}
+$("sayClose").onclick = () => $("saySheet").close();
+$("sayForm").onsubmit = async e => {
+  e.preventDefault();
+  const text = $("sayText").value.trim(), go = e.submitter || $("sayForm").querySelector(".main");
+  if (!text) { $("sayNote").textContent = "내용을 적어 주세요."; return; }
+  go.disabled = true;
+  try {
+    await soon(setDoc(doc(db, "pushmail", crypto.randomUUID()), { from: space, club: sayClub.id, to: $("sayTo").value, text, at: serverTimestamp() }));
+    $("saySheet").close(); $("clubNote").textContent = "보냈어요. 몇 분 안에 도착해요.";
+  } catch (x) { $("sayNote").textContent = x.code ? "보내지 못했어요. 허용이 꺼졌거나 인터넷이 안 될 수 있어요." : x.message; }
+  go.disabled = false;
+};
 
 /* ---------- 다른 기기를 연결할 코드: 10분 동안 한 번만 쓸 수 있음 ---------- */
 let codeTimer = 0;
@@ -882,9 +1075,11 @@ async function open() {
     onSnapshot(collection(db, "spaces", space, "tasks"), s => { tasks = s.docs.map(d => ({ note: "", ...d.data(), club: "" })); draw(); }, e => fail(e)),
     onSnapshot(query(collection(db, "spaces", space, "messages"), where("readAt", "==", null)), s => drawMessages(s.docs), e => fail(e)),
     onSnapshot(doc(db, "spaces", space), s => readSettings(s.exists() ? s.data().settings : ""), () => { }),
+    onSnapshot(doc(db, "senders", space), s => { canSay = s.exists(); drawClubs(); }, () => { canSay = false; }),
     watchClubs()
   ];
   drawWhen();
+  pushCheck();
 }
 const net = () => { if (space) say(navigator.onLine ? "" : "인터넷이 끊겼어요. 지금 적어도 연결되면 저절로 맞춰져요."); };
 addEventListener("online", net);

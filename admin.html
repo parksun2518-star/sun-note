@@ -166,6 +166,7 @@
     <section id="talk" hidden>
       <h2 id="talkTitle"></h2>
       <textarea id="text" rows="3" maxlength="300" aria-label="보낼 메시지"></textarea>
+      <label style="display:flex;gap:8px;align-items:center;margin-top:8px"><input id="sendPush" type="checkbox" class="switch" checked>휴대폰 알림도 보내기</label>
       <div class="acts" style="margin:10px 0">
         <button id="send" class="main">보내기</button>
         <button id="talkClose" class="plain">닫기</button>
@@ -234,7 +235,7 @@ function say(text, bad) {
 /* 저장하는 모양
    spaces/group-xxxx : { data: 글 }  그룹 이름, 설정, 사람 목록. 관리자만 볼 수 있음
    spaces/{공간}      : { settings: 글 }  그 사람에게 맞춰 합친 설정. 그 사람 기기가 읽음 */
-const FEATURES = [["calendar", "달력"], ["share", "공유 모임 쓰기"], ["hide", "수업 중 숨기기"], ["off", "퇴근 알림"], ["sheet", "학습지 버튼"], ["letter", "편지 버튼"], ["days", "기념일 축하"], ["help", "사용법 버튼"]];
+const FEATURES = [["calendar", "달력"], ["share", "공유 모임 쓰기"], ["meal", "오늘의 급식"], ["hide", "수업 중 숨기기"], ["off", "퇴근 알림"], ["sheet", "학습지 버튼"], ["letter", "편지 버튼"], ["days", "기념일 축하"], ["help", "사용법 버튼"]];
 const PLAIN = ["title", "tone", "color", "call", "calls", "offTime", "letter", "cheers", "praises"];
 // 메모장 색. 비서 프로그램의 표와 같아야 함
 const COLOR_KEYS = ["cPanel", "cLine", "cBtn", "cBtnText", "cHover", "cMini", "cBubble", "cInput", "cHead", "cText", "cSub"];
@@ -260,7 +261,7 @@ const str = (x, d = "") => typeof x === "string" ? x : d;
 function clean(x) {
   x = x && typeof x === "object" ? x : {};
   const f = x.features || {};
-  const basic = { calendar: true, share: true, hide: true, off: false, sheet: false, letter: false, days: false, help: true };
+  const basic = { calendar: true, share: true, meal: true, hide: true, off: false, sheet: false, letter: false, days: false, help: true };
   const days = {};
   for (const [k, v] of Object.entries(x.days || {}).sort()) if (/^\d\d-\d\d$/.test(k) && typeof v === "string" && v.trim()) days[k] = v.trim();
   return {
@@ -556,7 +557,7 @@ function drawPeople() {
   if (!now.members.length) $("list").append(el("p", { className: "note", textContent: "아직 아무도 없어요. 아래에서 추가해 주세요." }));
   now.members.forEach(m => {
     const mine = devices.filter(d => d.space === m.space);
-    const info = el("div", {}, el("div", { className: "name" }, m.name + " ", ...(m.over ? [el("span", { className: "tag", textContent: "따로 설정함" })] : [])),
+    const info = el("div", {}, el("div", { className: "name" }, m.name + " ", ...(m.over ? [el("span", { className: "tag", textContent: "따로 설정함" })] : []), ...(senders && senders.has(m.space) ? [el("span", { className: "tag", textContent: "메시지 허용" })] : [])),
       el("small", { textContent: mine.length ? "연결됨: " + mine.map(d => d.name).join(", ") : "연결된 기기가 없어요" }), ...(m.update ? [el("small", { style: "display:block", textContent: `버전 ${ver(m.update.version)} 보냄` })] : []));
     if (codes[m.space]) info.append(el("div", {}, el("span", { className: "code", textContent: codes[m.space] })), el("small", { textContent: "3일 안에 한 번만 쓸 수 있어요. 기기마다 하나씩 필요해요." }));
     $("list").append(el("div", { className: "person" }, el("span", { className: "face", ariaHidden: "true", textContent: Array.from(m.name)[0] }), info,
@@ -564,7 +565,7 @@ function drawPeople() {
         btn("설정", async () => { if (await leave()) { openForm(m); $("editor").scrollIntoView(); } }),
         btn("메시지", () => openTalk(m)), btn("코드 만들기", () => makeCode(m)),
         el("details", { className: "more" }, el("summary", { textContent: "더 보기" }), el("div", { className: "acts" },
-          ...mine.map(d => btn(`${d.name} 연결 끊기`, () => cut(d), "plain")), ...(needs(m) ? [btn(`버전 ${ver(latest.version)} 보내기`, () => sendUpdate(m), "plain")] : []), btn("그룹 옮기기", () => move(m), "plain"), btn("목록에서 빼기", () => removePerson(m), "plain bad"))))));
+          ...mine.map(d => btn(`${d.name} 연결 끊기`, () => cut(d), "plain")), ...(needs(m) ? [btn(`버전 ${ver(latest.version)} 보내기`, () => sendUpdate(m), "plain")] : []), ...(senders ? [btn(senders.has(m.space) ? "메시지 보내기 막기" : "메시지 보내기 허용", () => setSender(m), "plain")] : []), btn("그룹 옮기기", () => move(m), "plain"), btn("목록에서 빼기", () => removePerson(m), "plain bad"))))));
   });
 }
 function drawOthers() {
@@ -683,6 +684,7 @@ async function removePerson(m) {
   invites.docs.filter(d => !d.data().usedBy).slice(0, 200).forEach(d => batch.delete(d.ref));
   devices.filter(d => d.space === m.space).forEach(d => batch.delete(doc(db, "devices", d.uid)));
   batch.delete(doc(db, "spaces", m.space));
+  if (senders && senders.has(m.space)) batch.delete(doc(db, "senders", m.space));
   batch.set(doc(db, "spaces", g.id), packGroup(g));
   await batch.commit();
   devices = devices.filter(d => d.space !== m.space);
@@ -722,6 +724,7 @@ function drawClubs() {
     el("div", { className: "acts", style: "grid-column:1" },
       ...(waiting(c).length ? [btn(`${waiting(c).length}명 수락`, () => acceptAll([c.id]), "main")] : []),
       btn("사람 넣기", () => putIn(c)),
+      ...(senders && !c.off ? [btn("메시지", () => tellClub(c))] : []),
       btn(c.off ? "다시 켜기" : "모임 끄기", () => setClub(c, { off: !c.off }, c.off ? "다시 켰어요." : "껐어요. 일정은 남아 있어요.")),
       el("details", { className: "more" }, el("summary", { textContent: "더 보기" }), el("div", { className: "acts" },
         btn("이름 바꾸기", async () => { const name = (await ask("모임 이름 바꾸기", c.name)).slice(0, 20); if (name && name !== c.name) await setClub(c, { name }, "이름을 바꿨어요."); }, "plain"),
@@ -858,6 +861,31 @@ $("clubNew").onclick = () => run(newClub);
 $("clubYes").onclick = () => run(() => acceptAll(clubs.map(c => c.id)));
 $("clubLoad").onclick = () => run(async () => { await loadClubs(); say("새로 고쳤어요."); });
 
+/* ---------- 휴대폰 알림. senders: 모임 사람에게 메시지를 보내도 되는 사람. 새 보안 규칙이 없으면 null ---------- */
+let senders = null;
+async function loadSenders() {
+  try { senders = new Set((await getDocs(collection(db, "senders"))).docs.map(d => d.id)); }
+  catch (e) { if (e.code !== "permission-denied") throw e; senders = null; }
+  $("sendPush").parentElement.hidden = !senders;
+}
+async function setSender(m) {
+  const on = !senders.has(m.space);
+  if (on && !(await sure(`${m.name}에게 메시지 보내기를 허용할까요?`, "들어가 있는 모임의 사람들에게 휴대폰 알림을 보낼 수 있어요. 하루 10개까지예요.", "허용"))) return;
+  if (on) await setDoc(doc(db, "senders", m.space), { on: true }); else await deleteDoc(doc(db, "senders", m.space));
+  if (on) senders.add(m.space); else senders.delete(m.space);
+  drawPeople();
+  say(on ? `${m.name}은(는) 이제 메시지를 보낼 수 있어요.` : `${m.name}의 메시지 보내기를 막았어요.`);
+}
+async function tellClub(c) {
+  const text = (await ask(`'${c.name}' 모임 ${c.members.length}명에게 보낼 메시지`, "")).trim().slice(0, 300);
+  if (!text) return;
+  const batch = writeBatch(db);
+  c.members.forEach(m => batch.set(doc(db, "spaces", m, "messages", crypto.randomUUID()), { text, createdAt: serverTimestamp(), readAt: null }));
+  batch.set(doc(db, "pushmail", crypto.randomUUID()), { from: "admin", club: c.id, to: "", text, at: serverTimestamp() });
+  await batch.commit();
+  say(`${c.members.length}명에게 보냈어요!`);
+}
+
 function closeTalk() { talk = null; $("talk").hidden = true; }
 async function openTalk(m) {
   talk = m;
@@ -942,6 +970,7 @@ $("send").onclick = () => run(async () => {
   const text = $("text").value.trim();
   if (!text || !talk) return;
   await addDoc(collection(db, "spaces", talk.space, "messages"), { text, createdAt: serverTimestamp(), readAt: null });
+  if (senders && $("sendPush").checked) await addDoc(collection(db, "pushmail"), { from: "admin", club: "", to: talk.space, text, at: serverTimestamp() });
   $("text").value = "";
   say(`${talk.name}에게 보냈어요!`);
   await loadMessages();
@@ -957,7 +986,7 @@ onAuthStateChanged(auth, user => run(async () => {
   $("main").hidden = true;
   if (!user) { form = null; now = null; say("로그인해 주세요."); return; }
   say("불러오는 중...");
-  const [d, s] = await Promise.all([getDocs(collection(db, "devices")), getDocs(collection(db, "spaces"))]);
+  const [d, s] = await Promise.all([getDocs(collection(db, "devices")), getDocs(collection(db, "spaces")), loadSenders()]);
   devices = d.docs.map(x => ({ uid: x.id, space: x.data().space, name: x.data().name || "이름 없음" }));
   groups = s.docs.filter(x => x.id.startsWith("group-")).map(x => {
     const g = JSON.parse(x.data().data);
