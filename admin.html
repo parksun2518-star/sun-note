@@ -92,6 +92,14 @@
   dialog p { white-space: pre-line; margin: 4px 0 14px; }
   dialog input, dialog select { width: 100%; margin-bottom: 14px; }
   dialog .acts { justify-content: flex-end; }
+  #joinDlg { width: 480px; }
+  #joinList { max-height: 44vh; overflow-y: auto; margin-bottom: 14px; border: 1px solid var(--line); border-radius: 12px; padding: 4px 12px; }
+  #joinList label { display: flex; align-items: center; gap: 8px; padding: 5px 0; overflow-wrap: anywhere; }
+  #joinList .all { font-weight: bold; border-top: 1px solid var(--line); margin-top: 4px; }
+  #joinList .all:first-child { border-top: 0; margin-top: 0; }
+  #joinList .who { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; align-items: center; padding-left: 14px; }
+  #joinList input { margin: 0; }
+  #joinList input[type=checkbox] { width: 18px; height: 18px; flex: none; }
   [hidden] { display: none !important; }
   @media (min-width: 900px) { main { grid-template-columns: 370px minmax(0, 1fr); } }
   @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
@@ -145,9 +153,9 @@
     </section>
     <section id="clubs" hidden>
       <h2>공유 모임</h2>
-      <p class="note">쓰는 사람들이 직접 만든 모임이에요. 여기에는 모임과 사람만 나오고, 일정 내용은 나오지 않아요.</p>
+      <p class="note">사람들이 만든 모임과 여기서 만든 모임이에요. 여기에는 모임과 사람만 나오고, 일정 내용은 나오지 않아요.</p>
       <div id="clubList"></div>
-      <div class="acts" style="margin-top:10px"><button id="clubLoad" class="plain" type="button">새로 고침</button></div>
+      <div class="acts" style="margin-top:10px"><button id="clubNew" class="main" type="button">모임 만들기</button><button id="clubYes" type="button" hidden></button><button id="clubLoad" class="plain" type="button">새로 고침</button></div>
     </section>
     <section id="others" hidden>
       <h2>목록에 없는 기기</h2>
@@ -187,12 +195,21 @@
   <input id="dlgInput" maxlength="30" aria-labelledby="dlgTitle"><select id="dlgPick" aria-labelledby="dlgTitle"></select>
   <div class="acts"><button type="button" id="dlgNo" class="plain">취소</button><button id="dlgOk" class="main" value="ok"></button></div>
 </form></dialog>
+<dialog id="joinDlg" aria-labelledby="joinTitle"><form method="dialog">
+  <h2 id="joinTitle"></h2>
+  <p>고른 사람은 수락을 기다리지 않고 바로 들어가요. 오른쪽 이름은 모임 사람들에게 보여요.</p>
+  <label id="joinNameLine">모임 이름<input id="joinName" maxlength="20" autocomplete="off"></label>
+  <div id="joinList"></div>
+  <label id="joinOwnerLine">모임을 관리할 사람 (초대와 수락을 맡아요)<select id="joinOwner"></select></label>
+  <p id="joinBad" class="bad" role="alert" hidden></p>
+  <div class="acts"><button type="button" id="joinNo" class="plain">취소</button><button id="joinOk" class="main"></button></div>
+</form></dialog>
 
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged }
   from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { getFirestore, collection, doc, setDoc, addDoc, updateDoc, deleteDoc, getDocs, writeBatch, query, arrayRemove, deleteField, where, orderBy, limit, Timestamp, serverTimestamp }
+import { getFirestore, collection, doc, setDoc, addDoc, updateDoc, deleteDoc, getDocs, writeBatch, query, arrayUnion, arrayRemove, deleteField, where, orderBy, limit, Timestamp, serverTimestamp }
   from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 const app = initializeApp({
@@ -679,6 +696,7 @@ async function loadClubs() {
   try {
     const list = await getDocs(collection(db, "clubs"));
     clubs = list.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => a.name < b.name ? -1 : 1);
+    await Promise.all(clubs.map(async c => { c.asks = (await getDocs(collection(db, "clubs", c.id, "asks"))).docs.map(d => ({ space: d.id, name: d.data().name })); }));
     $("clubs").hidden = false;
   } catch (e) {
     if (e.code !== "permission-denied") throw e;
@@ -691,18 +709,119 @@ function clubName(c, space) {
   const shown = c.names[space] || "이름 없음", m = groups.flatMap(g => g.members).find(x => x.space === space);
   return m && m.name !== shown ? `${shown}(${m.name})` : shown;
 }
+const waiting = c => (c.asks || []).filter(a => !c.members.includes(a.space));
 function drawClubs() {
+  const all = clubs.reduce((n, c) => n + waiting(c).length, 0);
+  $("clubYes").hidden = !all;
+  $("clubYes").textContent = `기다리는 ${all}명 모두 수락`;
   $("clubList").replaceChildren(...(clubs.length ? clubs.map(c => el("div", { className: "person", style: "grid-template-columns:minmax(0,1fr)" },
     el("div", {}, el("div", { className: "name" }, c.name + " ", ...(c.off ? [el("span", { className: "tag", textContent: "꺼짐" })] : [])),
       el("small", { textContent: `${c.members.length}명 · 만든 사람: ${clubName(c, c.owner)}` }), el("small", { style: "display:block", textContent: c.members.map(m => clubName(c, m)).join(", ") }),
+      ...(waiting(c).length ? [el("small", { style: "display:block;font-weight:bold", textContent: "수락을 기다리는 사람: " + waiting(c).map(a => a.name).join(", ") })] : []),
       ...(clubCodes[c.id] ? [el("div", {}, el("span", { className: "code", textContent: clubCodes[c.id] })), el("small", { textContent: "24시간 동안 쓸 수 있어요. 만든 사람이 수락해야 들어가요." })] : [])),
     el("div", { className: "acts", style: "grid-column:1" },
+      ...(waiting(c).length ? [btn(`${waiting(c).length}명 수락`, () => acceptAll([c.id]), "main")] : []),
+      btn("사람 넣기", () => putIn(c)),
       btn(c.off ? "다시 켜기" : "모임 끄기", () => setClub(c, { off: !c.off }, c.off ? "다시 켰어요." : "껐어요. 일정은 남아 있어요.")),
       el("details", { className: "more" }, el("summary", { textContent: "더 보기" }), el("div", { className: "acts" },
         btn("이름 바꾸기", async () => { const name = (await ask("모임 이름 바꾸기", c.name)).slice(0, 20); if (name && name !== c.name) await setClub(c, { name }, "이름을 바꿨어요."); }, "plain"),
         btn("초대 코드", () => makeClubCode(c), "plain"),
         ...(c.members.length > 1 ? [btn("사람 빼기", () => pullOut(c), "plain")] : []),
         btn("지우기", () => removeClub(c), "plain bad")))))) : [el("p", { className: "note", style: "margin-top:8px", textContent: "아직 만든 모임이 없어요." })]));
+}
+/* 관리자가 바로 넣기: 모임, 사람마다의 모임 목록, 기다리던 부탁을 한꺼번에 저장 */
+const CLUB_COLORS = ["#D4678A", "#4A93C9", "#6FA34F", "#8E6FCB", "#C0561F", "#2A9D8F"];   // 휴대폰, 노트북과 같은 순서
+const CLUB_MAX = 50;
+const nextColor = space => CLUB_COLORS[clubs.filter(c => c.members.includes(space)).length % CLUB_COLORS.length];
+const myClub = (space, id, name) => [doc(db, "spaces", space, "clubs", id), { name, color: nextColor(space), alert: true, joined: false }];
+async function commitClub(batch) {
+  try { await batch.commit(); }
+  catch (e) { throw e.code === "permission-denied" ? new Error("저장하지 못했어요. 2.8용 새 보안 규칙을 게시했는지 확인해 주세요.") : e; }
+}
+// 사람 고르는 창. club 이 없으면 새 모임. 고른 것을 { name, owner, people: [[공간, 이름]] } 로 돌려줌
+function choose(club) {
+  const rows = [], inside = new Set(club ? club.members : []);
+  const draw = () => {
+    const picked = rows.filter(r => r.check.checked), was = $("joinOwner").value;
+    $("joinOwner").replaceChildren(...picked.map(r => el("option", { value: r.space, textContent: r.shown.value.trim() || r.name })));
+    $("joinOwner").value = picked.some(r => r.space === was) ? was : picked.some(r => r.space === "me") ? "me" : picked.length ? picked[0].space : "";
+    $("joinOk").textContent = (club ? "넣기" : "만들기") + (picked.length ? ` (${picked.length}명)` : "");
+  };
+  $("joinTitle").textContent = club ? `'${club.name}'에 사람 넣기` : "모임 만들기";
+  $("joinNameLine").hidden = $("joinOwnerLine").hidden = !!club;
+  $("joinName").value = ""; $("joinOwner").replaceChildren(); $("joinBad").hidden = true;
+  $("joinList").replaceChildren(...groups.flatMap(g => {
+    const list = g.members.filter(m => !inside.has(m.space)).map(m => {
+      const asked = club && waiting(club).find(a => a.space === m.space);
+      const r = { space: m.space, name: m.name, check: el("input", { type: "checkbox" }), shown: el("input", { value: (asked ? asked.name : m.name).slice(0, 20), maxLength: 20, ariaLabel: `${m.name}의 모임에서 보일 이름` }) };
+      const off = !mix(g.settings, m.over).features.share;
+      r.line = el("div", { className: "who" }, el("label", {}, r.check, el("span", {}, m.name, ...(off ? [el("small", { textContent: " (공유 모임 꺼짐)" })] : []))), r.shown);
+      return r;
+    });
+    if (!list.length) return [];
+    rows.push(...list);
+    const all = el("input", { type: "checkbox" });
+    const sync = () => { const n = list.filter(r => r.check.checked).length; all.checked = n === list.length; all.indeterminate = n > 0 && n < list.length; draw(); };
+    all.onchange = () => { list.forEach(r => { r.check.checked = all.checked; }); sync(); };
+    list.forEach(r => { r.check.onchange = sync; r.shown.oninput = draw; });
+    return [el("label", { className: "all" }, all, `${g.name} 모두 (${list.length}명)`), ...list.map(r => r.line)];
+  }));
+  if (!rows.length) throw new Error(club ? "넣을 수 있는 사람이 더 없어요." : "먼저 그룹에 사람을 추가해 주세요.");
+  draw();
+  $("joinDlg").showModal();
+  return new Promise(done => {
+    const finish = v => { $("joinDlg").close(); done(v); };
+    $("joinNo").onclick = () => finish(null);
+    $("joinDlg").oncancel = e => { e.preventDefault(); finish(null); };
+    $("joinDlg").firstElementChild.onsubmit = e => {
+      e.preventDefault();
+      const people = rows.filter(r => r.check.checked).map(r => [r.space, r.shown.value.trim()]), name = club ? club.name : $("joinName").value.trim();
+      const bad = !name ? "모임 이름을 적어 주세요." : !people.length ? "넣을 사람을 골라 주세요." : people.some(p => !p[1]) ? "모임에서 보일 이름이 빈 사람이 있어요."
+        : inside.size + people.length > CLUB_MAX ? `한 모임에는 ${CLUB_MAX}명까지 들어갈 수 있어요.` : "";
+      $("joinBad").textContent = bad; $("joinBad").hidden = !bad;
+      if (!bad) finish({ name, owner: $("joinOwner").value, people });
+    };
+  });
+}
+async function newClub() {
+  const x = await choose(null);
+  if (!x) return;
+  const id = "c" + newId(20), batch = writeBatch(db);
+  batch.set(doc(db, "clubs", id), { name: x.name, owner: x.owner, members: x.people.map(p => p[0]), names: Object.fromEntries(x.people), off: false, createdAt: serverTimestamp(), updatedAt: serverTimestamp() });
+  x.people.forEach(([space]) => batch.set(...myClub(space, id, x.name)));
+  await commitClub(batch);
+  await loadClubs();
+  say(`'${x.name}' 모임을 만들고 ${x.people.length}명을 넣었어요.`);
+}
+// 모임에 넣기. 기다리던 사람은 이미 모임 목록에 있으므로 부탁만 지움
+function addTo(batch, c, people) {
+  const asked = new Set((c.asks || []).map(a => a.space));
+  batch.update(doc(db, "clubs", c.id), { members: arrayUnion(...people.map(p => p[0])), ...Object.fromEntries(people.map(([s, n]) => ["names." + s, n])), updatedAt: serverTimestamp() });
+  people.forEach(([s]) => { if (asked.has(s)) batch.delete(doc(db, "clubs", c.id, "asks", s)); else batch.set(...myClub(s, c.id, c.name)); });
+}
+async function putIn(old) {
+  const x = await choose(old);
+  if (!x) return;
+  await loadClubs();   // 고르는 동안 바뀌었을 수 있음
+  const c = clubs.find(y => y.id === old.id);
+  if (!c) throw new Error("그 모임이 없어졌어요.");
+  const people = x.people.filter(([s]) => !c.members.includes(s));
+  if (c.members.length + people.length > CLUB_MAX) throw new Error(`한 모임에는 ${CLUB_MAX}명까지 들어갈 수 있어요.`);
+  if (people.length) { const batch = writeBatch(db); addTo(batch, c, people); await commitClub(batch); await loadClubs(); }
+  say(`'${c.name}' 모임에 ${people.length}명을 넣었어요.`);
+}
+async function acceptAll(ids) {
+  await loadClubs();
+  let done = 0; const full = [];
+  for (const c of clubs.filter(y => ids.includes(y.id) && waiting(y).length)) {
+    const people = waiting(c).map(a => [a.space, a.name]);
+    if (c.members.length + people.length > CLUB_MAX) { full.push(c.name); continue; }
+    const batch = writeBatch(db); addTo(batch, c, people); await batch.commit();
+    done += people.length;
+  }
+  await loadClubs();
+  if (full.length) throw new Error(`${full.join(", ")}: 한 모임에는 ${CLUB_MAX}명까지 들어갈 수 있어서 수락하지 못했어요.`);
+  say(done ? `${done}명을 수락했어요.` : "기다리는 사람이 없어요.");
 }
 async function setClub(c, data, done) {
   await updateDoc(doc(db, "clubs", c.id), { ...data, updatedAt: serverTimestamp() });
@@ -735,6 +854,8 @@ async function removeClub(c) {
   await loadClubs();
   say("모임을 지웠어요.");
 }
+$("clubNew").onclick = () => run(newClub);
+$("clubYes").onclick = () => run(() => acceptAll(clubs.map(c => c.id)));
 $("clubLoad").onclick = () => run(async () => { await loadClubs(); say("새로 고쳤어요."); });
 
 function closeTalk() { talk = null; $("talk").hidden = true; }

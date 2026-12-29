@@ -72,6 +72,7 @@
   #where small { color: var(--soft); }
   .chip.off { background: transparent; color: var(--soft); text-decoration: line-through; box-shadow: inset 0 0 0 1.5px var(--cLine); }
   .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; flex: none; margin-right: 6px; }
+  .mark { width: 16px; height: 16px; border-radius: 0; vertical-align: -3px; }
   #cal { background: white; border: 1.5px solid var(--cLine); border-radius: 20px; padding: 6px 8px 8px; margin-bottom: 12px; }
   #calHead { display: flex; align-items: center; justify-content: space-between; }
   #calHead b { font-size: 17px; }
@@ -81,8 +82,9 @@
   #calDays button { background: transparent; padding: 3px 0 0; min-height: 44px; border-radius: 12px; line-height: 1.3; color: var(--cText); }
   #calDays button.now { box-shadow: inset 0 0 0 1.5px var(--cMini); }
   #calDays button[aria-pressed=true] { background: #FFC233; color: #3A2208; font-weight: bold; }
-  #calDays i { display: flex; justify-content: center; gap: 3px; height: 8px; }
+  #calDays i { display: flex; justify-content: center; gap: 2px; height: 11px; align-items: center; }
   #calDays .dot { width: 6px; height: 6px; margin: 0; }
+  #calDays .mark { width: 11px; height: 11px; }
   #calDays .dot.old { opacity: .35; }
   #calShow { margin: 0 0 4px; }
   .text .t { display: block; white-space: pre-line; }
@@ -97,10 +99,10 @@
   .club summary small { font-weight: normal; color: var(--soft); margin-left: 8px; flex: none; }
   .club .line { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; border-top: 1px solid var(--cBtn); overflow-wrap: anywhere; }
   .club .line input[type=checkbox] { width: 24px; height: 24px; min-height: 0; appearance: auto; -webkit-appearance: auto; padding: 0; flex: none; }
-  .club .colors { display: flex; gap: 2px; }
+  .club .colors { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 2px; }
   .club .colors button { background: transparent; padding: 0; width: 38px; display: grid; place-items: center; }
-  .club .colors i { width: 22px; height: 22px; border-radius: 50%; }
-  .club .colors button[aria-pressed=true] i { outline: 2.5px solid var(--strong); outline-offset: 2px; }
+  .club .colors .mark { width: 22px; height: 22px; margin: 0; }
+  .club .colors button[aria-pressed=true] { box-shadow: inset 0 0 0 2.5px var(--strong); border-radius: 10px; }
   .club .acts { flex-wrap: wrap; padding: 8px 0 12px; }
   .club .acts button { flex: 0 0 auto; }
   .club .code { font-size: 20px; font-weight: 700; letter-spacing: 1px; user-select: all; -webkit-user-select: all; }
@@ -292,6 +294,15 @@ try { hiddenIn = new Set(JSON.parse(recall("note-hide") || "[]")); } catch { }
 const MY_COLOR = "#E09A3A", CLUB_COLORS = ["#D4678A", "#4A93C9", "#6FA34F", "#8E6FCB", "#C0561F", "#2A9D8F"];
 const liveClubs = () => features.share ? [...clubs.values()].filter(c => c.state === "on" && !c.data.off) : [];
 const allTasks = () => tasks.concat(...liveClubs().map(c => c.events));
+// 저장되는 값은 예전 색 그대로, 화면에는 진한 색과 그림으로 보여 줌. 노트북 비서와 같게 유지
+const CLUB_MARKS = {
+  "#D4678A": ["#E0245E", "하트", "M12,21.5 C5,16 1.5,12.3 1.5,8 C1.5,4.8 4,2.5 7,2.5 C9.2,2.5 11,3.7 12,5.6 C13,3.7 14.8,2.5 17,2.5 C20,2.5 22.5,4.8 22.5,8 C22.5,12.3 19,16 12,21.5 Z"],
+  "#4A93C9": ["#1769D2", "별", "M12,1 L15.3,8.1 L23,9 L17.3,14.3 L18.8,22 L12,18.2 L5.2,22 L6.7,14.3 L1,9 L8.7,8.1 Z"],
+  "#6FA34F": ["#1F8A3B", "클로버", "M7,6.5 A5,5 0 1 0 17,6.5 A5,5 0 1 0 7,6.5 Z M1.5,14 A5,5 0 1 0 11.5,14 A5,5 0 1 0 1.5,14 Z M12.5,14 A5,5 0 1 0 22.5,14 A5,5 0 1 0 12.5,14 Z M10.5,10 L9,23 L15,23 L13.5,10 Z"],
+  "#8E6FCB": ["#7B2FD0", "다이아몬드", "M12,1 L22,12 L12,23 L2,12 Z"],
+  "#C0561F": ["#D9480F", "집", "M12,1.5 L1,12 L4.5,12 L4.5,22 L19.5,22 L19.5,12 L23,12 Z"],
+  "#2A9D8F": ["#007C89", "달", "M14.5,1.5 A10.8,10.8 0 1 0 22.5,16 A9,9 0 0 1 14.5,1.5 Z"]
+};
 const colorOf = c => CLUB_COLORS.includes(c.my.color) ? c.my.color : CLUB_COLORS[0];
 const isCal = () => calendar && features.calendar;
 
@@ -423,7 +434,15 @@ function delButton(t) {
   b.innerHTML = '<svg aria-hidden="true"><use href="#x"/></svg>';
   return b;
 }
-const dotOf = color => { const i = el("i", { className: "dot" }); i.style.background = color; return i; };
+const dotOf = color => {
+  if (CLUB_MARKS[color]) {
+    const [fill, , shape] = CLUB_MARKS[color], ns = "http://www.w3.org/2000/svg", svg = document.createElementNS(ns, "svg"), path = document.createElementNS(ns, "path");
+    svg.setAttribute("class", "dot mark"); svg.setAttribute("viewBox", "0 0 24 24"); svg.setAttribute("aria-hidden", "true");
+    path.setAttribute("d", shape); path.setAttribute("fill", fill); svg.append(path);
+    return svg;
+  }
+  const i = el("i", { className: "dot" }); i.style.background = color; return i;
+};
 function rowOf(t, showDay) {
   const club = t.club && clubs.get(t.club);
   const info = [...(t.done ? [t.doneAt.slice(5, 16).replace("-", "/") + " 완료"] : [showDay && t.due ? shortDay(t.due) : "", t.time, ruleName(t.rule || "")]),
@@ -795,9 +814,9 @@ function drawClubs() {
       }))] : []))));
     const alert = el("input", { type: "checkbox", checked: c.my.alert !== false, onchange: () => updateDoc(myClubRef(c.id), { alert: alert.checked }).catch(() => { }) });
     box.append(el("label", { className: "line", style: "margin:0;font-size:16px;color:inherit" }, "새 일정 알림", alert),
-      el("div", { className: "line" }, "모임 색", el("div", { className: "colors" }, ...CLUB_COLORS.map((x, i) => {
-        const k = el("button", { type: "button", "aria-label": `모임 색 ${i + 1}`, "aria-pressed": String(colorOf(c) === x), onclick: () => updateDoc(myClubRef(c.id), { color: x }).catch(() => { }) }, el("i"));
-        k.firstChild.style.background = x; return k;
+      el("div", { className: "line" }, "모임 표시", el("div", { className: "colors" }, ...CLUB_COLORS.map(x => {
+        const k = el("button", { type: "button", "aria-label": `모임 표시 ${CLUB_MARKS[x][1]}`, "aria-pressed": String(colorOf(c) === x), onclick: () => updateDoc(myClubRef(c.id), { color: x }).catch(() => { }) }, dotOf(x));
+        return k;
       }))));
     if (own && c.code) box.append(el("div", { className: "line" }, el("span", { className: "code", textContent: c.code }), el("small", { textContent: "24시간 동안" })));
     box.append(el("div", { className: "acts" }, ...(own ? [
