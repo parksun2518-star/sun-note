@@ -28,10 +28,12 @@
   :focus-visible { outline: 3px solid var(--cMini); outline-offset: 2px; }
   [hidden] { display: none !important; }
 
-  header { display: flex; align-items: center; gap: 14px; padding: 4px 0 14px; }
-  header svg { width: 68px; height: 68px; flex: none; }
+  header { display: flex; align-items: center; gap: 10px; padding: 4px 0 14px; }
+  header svg { width: 56px; height: 56px; flex: none; }
+  header div { flex: 1; min-width: 0; word-break: keep-all; }
+  header h1 { font-size: 19px; }
   h1 { font-size: 23px; line-height: 1.25; }
-  #count { color: var(--soft); }
+  #count { color: var(--soft); font-size: 14px; }
   #status { color: var(--soft); font-size: 14px; }
   #status:not(:empty) { background: var(--cBtn); color: var(--cBtnText); border-radius: 14px; padding: 9px 14px; margin-bottom: 12px; }
 
@@ -60,10 +62,10 @@
 
   textarea { font: inherit; color: inherit; width: 100%; padding: 11px 12px; border: 1.5px solid var(--cInput); border-radius: 14px; background: white; resize: none; line-height: 1.4; display: block; }
   #title { overflow-y: auto; max-height: 92px; }
-  #mode { display: flex; align-items: center; gap: 10px; margin: 0 auto 6px; background: transparent; color: var(--soft); font-size: 16px; }
-  #mode i { width: 52px; height: 30px; border-radius: 15px; background: var(--cBtn); border: 1.5px solid var(--cMini); position: relative; flex: none; }
-  #mode i::after { content: ""; position: absolute; left: 3px; top: 2.5px; width: 22px; height: 22px; border-radius: 50%; background: #FFC233; transition: transform .15s; }
-  #mode[aria-checked=true] i::after { transform: translateX(21px); }
+  #mode { display: flex; align-items: center; gap: 5px; flex: none; min-height: 44px; padding: 0; background: transparent; color: var(--soft); font-size: 14px; }
+  #mode i { width: 42px; height: 26px; border-radius: 15px; background: var(--cBtn); border: 1.5px solid var(--cMini); position: relative; flex: none; }
+  #mode i::after { content: ""; position: absolute; left: 2px; top: 2px; width: 19px; height: 19px; border-radius: 50%; background: #FFC233; transition: transform .15s; }
+  #mode[aria-checked=true] i::after { transform: translateX(16px); }
   #mode[aria-checked=false] span:first-child, #mode[aria-checked=true] span:last-child { color: var(--strong); font-weight: bold; }
   .chips { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
   #where { padding-top: 8px; }
@@ -176,13 +178,13 @@
 <header id="head" hidden>
   <svg aria-hidden="true"><use href="#sun"/></svg>
   <div><h1 id="today"></h1><p id="count"></p></div>
+  <button type="button" id="mode" role="switch" aria-checked="false" aria-label="달력으로 보기"><span>메모</span><i></i><span>달력</span></button>
 </header>
 <p id="status" role="status">여는 중...</p>
 
 <main id="main" hidden>
   <div id="messages"></div>
   <div id="asks"></div>
-  <button type="button" id="mode" role="switch" aria-checked="false" aria-label="달력으로 보기"><span>메모</span><i></i><span>달력</span></button>
   <div id="write">
     <form id="form">
       <textarea id="title" rows="1" placeholder="할 일이나 메모" aria-label="할 일이나 메모" maxlength="2000" enterkeyhint="done" autocomplete="off"></textarea>
