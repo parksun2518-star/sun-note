@@ -143,6 +143,12 @@
       <p id="upSent" class="note"></p>
       <div class="acts" style="margin-top:10px"><button id="upAll" class="main" type="button">이 그룹에 보내기</button></div>
     </section>
+    <section id="clubs" hidden>
+      <h2>공유 모임</h2>
+      <p class="note">쓰는 사람들이 직접 만든 모임이에요. 여기에는 모임과 사람만 나오고, 일정 내용은 나오지 않아요.</p>
+      <div id="clubList"></div>
+      <div class="acts" style="margin-top:10px"><button id="clubLoad" class="plain" type="button">새로 고침</button></div>
+    </section>
     <section id="others" hidden>
       <h2>목록에 없는 기기</h2>
       <div id="devices"></div>
@@ -186,7 +192,7 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged }
   from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { getFirestore, collection, doc, setDoc, addDoc, deleteDoc, getDocs, writeBatch, query, where, orderBy, limit, Timestamp, serverTimestamp }
+import { getFirestore, collection, doc, setDoc, addDoc, updateDoc, deleteDoc, getDocs, writeBatch, query, arrayRemove, deleteField, where, orderBy, limit, Timestamp, serverTimestamp }
   from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 const app = initializeApp({
@@ -211,7 +217,7 @@ function say(text, bad) {
 /* 저장하는 모양
    spaces/group-xxxx : { data: 글 }  그룹 이름, 설정, 사람 목록. 관리자만 볼 수 있음
    spaces/{공간}      : { settings: 글 }  그 사람에게 맞춰 합친 설정. 그 사람 기기가 읽음 */
-const FEATURES = [["hide", "수업 중 숨기기"], ["off", "퇴근 알림"], ["sheet", "학습지 버튼"], ["letter", "편지 버튼"], ["days", "기념일 축하"], ["help", "사용법 버튼"]];
+const FEATURES = [["calendar", "달력"], ["share", "공유 모임 쓰기"], ["hide", "수업 중 숨기기"], ["off", "퇴근 알림"], ["sheet", "학습지 버튼"], ["letter", "편지 버튼"], ["days", "기념일 축하"], ["help", "사용법 버튼"]];
 const PLAIN = ["title", "tone", "color", "call", "calls", "offTime", "letter", "cheers", "praises"];
 // 메모장 색. 비서 프로그램의 표와 같아야 함
 const COLOR_KEYS = ["cPanel", "cLine", "cBtn", "cBtnText", "cHover", "cMini", "cBubble", "cInput", "cHead", "cText", "cSub"];
@@ -225,7 +231,10 @@ const COLORS = {
 };
 const WEEK = [[1, "월"], [2, "화"], [3, "수"], [4, "목"], [5, "금"], [6, "토"], [0, "일"]];
 
-let groups = [], devices = [], now = null, person = null, talk = null, form = null, before = "", codes = {}, latest = null;
+let groups = [], devices = [], now = null, person = null, talk = null, form = null, before = "", codes = {}, latest = null, clubs = [], clubCodes = {};
+// 안쪽 번호는 1씩 오르는 숫자이고, 화면에는 2.5 처럼 보여 줌
+const ver = n => "2." + n;
+const verTo = n => ver(n) + ("2459".includes(String(n).slice(-1)) ? "를" : "을");
 
 /* ---------- 설정 다루기 ---------- */
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
@@ -234,7 +243,7 @@ const str = (x, d = "") => typeof x === "string" ? x : d;
 function clean(x) {
   x = x && typeof x === "object" ? x : {};
   const f = x.features || {};
-  const basic = { hide: true, off: false, sheet: false, letter: false, days: false, help: true };
+  const basic = { calendar: true, share: true, hide: true, off: false, sheet: false, letter: false, days: false, help: true };
   const days = {};
   for (const [k, v] of Object.entries(x.days || {}).sort()) if (/^\d\d-\d\d$/.test(k) && typeof v === "string" && v.trim()) days[k] = v.trim();
   return {
@@ -474,7 +483,7 @@ function drawUpdate() {
   $("update").hidden = !now || !latest;
   if ($("update").hidden) return;
   const left = now.members.filter(needs).length, all = now.members.length;
-  $("upInfo").textContent = [`새 버전 ${latest.version}`, latest.date, latest.note].filter(Boolean).join(" · ");
+  $("upInfo").textContent = [`새 버전 ${ver(latest.version)}`, latest.date, latest.note].filter(Boolean).join(" · ");
   $("upSent").textContent = !all ? "이 그룹에는 아직 아무도 없어요." : left ? `${all}명 중 ${all - left}명에게 보냈어요.` : "이 그룹 모두에게 보냈어요. 비서를 다음에 켤 때 바뀌어요.";
   $("upAll").hidden = !left;
 }
@@ -486,12 +495,12 @@ async function sendUpdate(m) {
   await readLatest();
   if (!latest || latest.sha256 !== seen) throw new Error("새 버전 정보가 바뀌었어요. 다시 확인하고 눌러 주세요.");
   const name = m ? m.name : `${groupTitle(now.name).replace(/ 설정$/, "")}의 ${who.length}명`;
-  if (!(await sure(`버전 ${latest.version}을 보낼까요?`, `받는 사람: ${name}\n비서가 새 버전을 받아 두고, 다음에 켤 때 바뀌어요. 보낸 뒤에는 취소할 수 없어요.`, "보내기"))) return;
+  if (!(await sure(`버전 ${verTo(latest.version)} 보낼까요?`, `받는 사람: ${name}\n비서가 새 버전을 받아 두고, 다음에 켤 때 바뀌어요. 보낸 뒤에는 취소할 수 없어요.`, "보내기"))) return;
   const g = copy(now), spaces = new Set(who.map(x => x.space)), list = g.members.filter(x => spaces.has(x.space));
   list.forEach(x => { x.update = { version: latest.version, sha256: latest.sha256 }; });
   await store(g, list);
   drawPeople();
-  say(`버전 ${latest.version}을 보냈어요.`);
+  say(`버전 ${verTo(latest.version)} 보냈어요.`);
 }
 $("upAll").onclick = () => run(() => sendUpdate());
 
@@ -531,14 +540,14 @@ function drawPeople() {
   now.members.forEach(m => {
     const mine = devices.filter(d => d.space === m.space);
     const info = el("div", {}, el("div", { className: "name" }, m.name + " ", ...(m.over ? [el("span", { className: "tag", textContent: "따로 설정함" })] : [])),
-      el("small", { textContent: mine.length ? "연결됨: " + mine.map(d => d.name).join(", ") : "연결된 기기가 없어요" }), ...(m.update ? [el("small", { style: "display:block", textContent: `버전 ${m.update.version} 보냄` })] : []));
+      el("small", { textContent: mine.length ? "연결됨: " + mine.map(d => d.name).join(", ") : "연결된 기기가 없어요" }), ...(m.update ? [el("small", { style: "display:block", textContent: `버전 ${ver(m.update.version)} 보냄` })] : []));
     if (codes[m.space]) info.append(el("div", {}, el("span", { className: "code", textContent: codes[m.space] })), el("small", { textContent: "3일 안에 한 번만 쓸 수 있어요. 기기마다 하나씩 필요해요." }));
     $("list").append(el("div", { className: "person" }, el("span", { className: "face", ariaHidden: "true", textContent: Array.from(m.name)[0] }), info,
       el("div", { className: "acts" },
         btn("설정", async () => { if (await leave()) { openForm(m); $("editor").scrollIntoView(); } }),
         btn("메시지", () => openTalk(m)), btn("코드 만들기", () => makeCode(m)),
         el("details", { className: "more" }, el("summary", { textContent: "더 보기" }), el("div", { className: "acts" },
-          ...mine.map(d => btn(`${d.name} 연결 끊기`, () => cut(d), "plain")), ...(needs(m) ? [btn(`버전 ${latest.version} 보내기`, () => sendUpdate(m), "plain")] : []), btn("그룹 옮기기", () => move(m), "plain"), btn("목록에서 빼기", () => removePerson(m), "plain bad"))))));
+          ...mine.map(d => btn(`${d.name} 연결 끊기`, () => cut(d), "plain")), ...(needs(m) ? [btn(`버전 ${ver(latest.version)} 보내기`, () => sendUpdate(m), "plain")] : []), btn("그룹 옮기기", () => move(m), "plain"), btn("목록에서 빼기", () => removePerson(m), "plain bad"))))));
   });
 }
 function drawOthers() {
@@ -647,7 +656,13 @@ async function removePerson(m) {
   const g = copy(now);
   g.members = g.members.filter(x => x.space !== m.space);
   const invites = await getDocs(query(collection(db, "invites"), where("space", "==", m.space)));
+  await loadClubs();
   const batch = writeBatch(db);
+  clubs.filter(c => c.members.includes(m.space)).forEach(c => {
+    const next = c.members.find(x => x !== m.space);
+    if (!next) { batch.update(doc(db, "clubs", c.id), { off: true, updatedAt: serverTimestamp() }); return; }   // 혼자 있던 모임은 끄기만 함
+    batch.update(doc(db, "clubs", c.id), { members: arrayRemove(m.space), ["names." + m.space]: deleteField(), ...(c.owner === m.space ? { owner: next } : {}), updatedAt: serverTimestamp() });
+  });
   invites.docs.filter(d => !d.data().usedBy).slice(0, 200).forEach(d => batch.delete(d.ref));
   devices.filter(d => d.space === m.space).forEach(d => batch.delete(doc(db, "devices", d.uid)));
   batch.delete(doc(db, "spaces", m.space));
@@ -656,8 +671,72 @@ async function removePerson(m) {
   devices = devices.filter(d => d.space !== m.space);
   groups = groups.map(x => x.id === g.id ? g : x);
   openGroup(g.id);
+  await loadClubs();
   say(`${m.name}을(를) 뺐어요.`);
 }
+/* ---------- 공유 모임: 조정만 함. 일정 내용은 읽어도 화면에 보이지 않음 ---------- */
+async function loadClubs() {
+  try {
+    const list = await getDocs(collection(db, "clubs"));
+    clubs = list.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => a.name < b.name ? -1 : 1);
+    $("clubs").hidden = false;
+  } catch (e) {
+    if (e.code !== "permission-denied") throw e;
+    clubs = []; $("clubs").hidden = true;   // 새 보안 규칙을 아직 올리지 않은 경우
+  }
+  drawClubs();
+}
+// 모임에서 보이는 이름과, 관리 페이지에 적어 둔 이름
+function clubName(c, space) {
+  const shown = c.names[space] || "이름 없음", m = groups.flatMap(g => g.members).find(x => x.space === space);
+  return m && m.name !== shown ? `${shown}(${m.name})` : shown;
+}
+function drawClubs() {
+  $("clubList").replaceChildren(...(clubs.length ? clubs.map(c => el("div", { className: "person", style: "grid-template-columns:minmax(0,1fr)" },
+    el("div", {}, el("div", { className: "name" }, c.name + " ", ...(c.off ? [el("span", { className: "tag", textContent: "꺼짐" })] : [])),
+      el("small", { textContent: `${c.members.length}명 · 만든 사람: ${clubName(c, c.owner)}` }), el("small", { style: "display:block", textContent: c.members.map(m => clubName(c, m)).join(", ") }),
+      ...(clubCodes[c.id] ? [el("div", {}, el("span", { className: "code", textContent: clubCodes[c.id] })), el("small", { textContent: "24시간 동안 쓸 수 있어요. 만든 사람이 수락해야 들어가요." })] : [])),
+    el("div", { className: "acts", style: "grid-column:1" },
+      btn(c.off ? "다시 켜기" : "모임 끄기", () => setClub(c, { off: !c.off }, c.off ? "다시 켰어요." : "껐어요. 일정은 남아 있어요.")),
+      el("details", { className: "more" }, el("summary", { textContent: "더 보기" }), el("div", { className: "acts" },
+        btn("이름 바꾸기", async () => { const name = (await ask("모임 이름 바꾸기", c.name)).slice(0, 20); if (name && name !== c.name) await setClub(c, { name }, "이름을 바꿨어요."); }, "plain"),
+        btn("초대 코드", () => makeClubCode(c), "plain"),
+        ...(c.members.length > 1 ? [btn("사람 빼기", () => pullOut(c), "plain")] : []),
+        btn("지우기", () => removeClub(c), "plain bad")))))) : [el("p", { className: "note", style: "margin-top:8px", textContent: "아직 만든 모임이 없어요." })]));
+}
+async function setClub(c, data, done) {
+  await updateDoc(doc(db, "clubs", c.id), { ...data, updatedAt: serverTimestamp() });
+  await loadClubs();
+  say(done);
+}
+async function makeClubCode(c) {
+  const code = newCode();
+  await setDoc(doc(db, "clubcodes", code), { club: c.id, name: c.name, createdAt: serverTimestamp(), expiresAt: Timestamp.fromMillis(Date.now() + 24 * 60 * 60 * 1000) });
+  clubCodes[c.id] = code;
+  drawClubs();
+  say("초대 코드를 만들었어요.");
+}
+async function pullOut(c) {
+  const m = await box({ title: `'${c.name}'에서 누구를 뺄까요?`, text: "쓴 일정은 모임에 남아요. 만든 사람을 빼면 다음 사람이 이어받아요.", options: c.members.map(x => [x, clubName(c, x)]), yes: "빼기" });
+  if (!m || !c.members.includes(m)) return;
+  await setClub(c, { members: arrayRemove(m), ["names." + m]: deleteField(), ...(c.owner === m ? { owner: c.members.find(x => x !== m) } : {}) }, "모임에서 뺐어요.");
+}
+async function removeClub(c) {
+  if (!(await sure(`'${c.name}' 모임을 지울까요?`, "공유 일정도 모두 사라지고 되돌릴 수 없어요.\n잠시 숨기려면 '모임 끄기'를 써 주세요.", "지우기"))) return;
+  await updateDoc(doc(db, "clubs", c.id), { off: true, updatedAt: serverTimestamp() });   // 먼저 꺼서 지우는 동안 새 일정이 안 생기게
+  const parts = await Promise.all(["events", "asks"].map(x => getDocs(collection(db, "clubs", c.id, x))));
+  const refs = parts.flatMap(x => x.docs.map(d => d.ref));
+  for (let i = 0; i < refs.length; i += 400) {
+    const batch = writeBatch(db);
+    refs.slice(i, i + 400).forEach(r => batch.delete(r));
+    await batch.commit();
+  }
+  await deleteDoc(doc(db, "clubs", c.id));
+  await loadClubs();
+  say("모임을 지웠어요.");
+}
+$("clubLoad").onclick = () => run(async () => { await loadClubs(); say("새로 고쳤어요."); });
+
 function closeTalk() { talk = null; $("talk").hidden = true; }
 async function openTalk(m) {
   talk = m;
@@ -766,6 +845,7 @@ onAuthStateChanged(auth, user => run(async () => {
   groups.sort((a, b) => a.order - b.order);
   openGroup(groups[0] && groups[0].id);
   $("main").hidden = false;
+  await loadClubs();
   say("관리자로 로그인했어요.");
   await readLatest();
   if (now && latest) drawPeople();

@@ -58,6 +58,55 @@
   .chip:focus-within { outline: 3px solid var(--cMini); outline-offset: 2px; }
   .chip input::-webkit-calendar-picker-indicator { position: absolute; inset: 0; width: 100%; height: 100%; }
 
+  textarea { font: inherit; color: inherit; width: 100%; padding: 11px 12px; border: 1.5px solid var(--cInput); border-radius: 14px; background: white; resize: none; line-height: 1.4; display: block; }
+  #title { overflow-y: auto; max-height: 92px; }
+  #mode { display: flex; align-items: center; gap: 10px; margin: 0 auto 6px; background: transparent; color: var(--soft); font-size: 16px; }
+  #mode i { width: 52px; height: 30px; border-radius: 15px; background: var(--cBtn); border: 1.5px solid var(--cMini); position: relative; flex: none; }
+  #mode i::after { content: ""; position: absolute; left: 3px; top: 2.5px; width: 22px; height: 22px; border-radius: 50%; background: #FFC233; transition: transform .15s; }
+  #mode[aria-checked=true] i::after { transform: translateX(21px); }
+  #mode[aria-checked=false] span:first-child, #mode[aria-checked=true] span:last-child { color: var(--strong); font-weight: bold; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  #where { padding-top: 8px; }
+  #where small { color: var(--soft); }
+  .chip.off { background: transparent; color: var(--soft); text-decoration: line-through; box-shadow: inset 0 0 0 1.5px var(--cLine); }
+  .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; flex: none; margin-right: 6px; }
+  #cal { background: white; border: 1.5px solid var(--cLine); border-radius: 20px; padding: 6px 8px 8px; margin-bottom: 12px; }
+  #calHead { display: flex; align-items: center; justify-content: space-between; }
+  #calHead b { font-size: 17px; }
+  #calHead button { background: transparent; min-width: 44px; padding: 8px; }
+  #calDays { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); text-align: center; }
+  #calDays span.w { font-size: 13px; color: var(--soft); padding-bottom: 2px; }
+  #calDays button { background: transparent; padding: 3px 0 0; min-height: 44px; border-radius: 12px; line-height: 1.3; color: var(--cText); }
+  #calDays button.now { box-shadow: inset 0 0 0 1.5px var(--cMini); }
+  #calDays button[aria-pressed=true] { background: #FFC233; color: #3A2208; font-weight: bold; }
+  #calDays i { display: flex; justify-content: center; gap: 3px; height: 8px; }
+  #calDays .dot { width: 6px; height: 6px; margin: 0; }
+  #calDays .dot.old { opacity: .35; }
+  #calShow { margin: 0 0 4px; }
+  .text .t { display: block; white-space: pre-line; }
+  .text .t.cut { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .text .n { display: block; font-size: 15px; font-weight: 400; white-space: pre-line; margin-top: 4px; }
+  .text .m { color: var(--cBtnText); font-size: 14px; font-weight: 400; }
+  .row .fix { flex: none; min-height: 44px; font-size: 14px; padding: 4px 8px; text-decoration: underline; text-underline-offset: 3px; }
+  .ask { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 0 0 14px; padding: 12px 16px; background: var(--cBubble); border: 2px solid var(--cMini); border-radius: 20px; }
+  .ask p { flex: 1 1 160px; overflow-wrap: anywhere; }
+  .club { background: white; border: 1.5px solid var(--cLine); border-radius: 18px; margin-bottom: 10px; padding: 0 14px; }
+  .club summary { min-height: 48px; display: flex; align-items: center; cursor: pointer; font-weight: bold; overflow-wrap: anywhere; }
+  .club summary small { font-weight: normal; color: var(--soft); margin-left: 8px; flex: none; }
+  .club .line { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; border-top: 1px solid var(--cBtn); overflow-wrap: anywhere; }
+  .club .line input[type=checkbox] { width: 24px; height: 24px; min-height: 0; appearance: auto; -webkit-appearance: auto; padding: 0; flex: none; }
+  .club .colors { display: flex; gap: 2px; }
+  .club .colors button { background: transparent; padding: 0; width: 38px; display: grid; place-items: center; }
+  .club .colors i { width: 22px; height: 22px; border-radius: 50%; }
+  .club .colors button[aria-pressed=true] i { outline: 2.5px solid var(--strong); outline-offset: 2px; }
+  .club .acts { flex-wrap: wrap; padding: 8px 0 12px; }
+  .club .acts button { flex: 0 0 auto; }
+  .club .code { font-size: 20px; font-weight: 700; letter-spacing: 1px; user-select: all; -webkit-user-select: all; }
+  #clubSheet h3 { font-size: 16px; margin: 16px 0 6px; }
+  #clubSheet .pair { display: flex; gap: 8px; margin-bottom: 10px; }
+  #clubSheet .pair button { flex: none; }
+  #clubNote:not(:empty) { background: var(--cBtn); color: var(--cBtnText); border-radius: 12px; padding: 9px 12px; margin: 8px 0; }
+  .links { margin-top: 30px; }
   .part { margin-top: 16px; }
   .part h2, #doneBox summary { font-size: 15px; color: var(--head); font-weight: bold; padding: 0 4px 6px; }
   .part.late h2 { color: var(--late); }
@@ -100,7 +149,7 @@
   .acts .main { flex: 1; }
   #clear { min-height: 44px; background: transparent; padding: 4px 8px; margin: -8px 0 8px -8px; }
 
-  #linkOpen { display: block; margin: 30px auto 0; background: transparent; color: var(--soft); text-decoration: underline; text-underline-offset: 4px; font-size: 15px; }
+  #linkOpen, #clubOpen { display: block; margin: 0 auto; background: transparent; color: var(--soft); text-decoration: underline; text-underline-offset: 4px; font-size: 15px; }
   #linkSheet ol { margin: 0; padding-left: 22px; }
   #linkSheet li { margin-bottom: 4px; }
   #linkCode { margin: 14px 0 8px; padding: 16px 8px; text-align: center; background: white; border: 2px solid var(--cLine); border-radius: 18px; font-size: clamp(20px, 6.6vw, 27px); font-weight: 700; letter-spacing: 1px; color: var(--strong); min-height: 70px; user-select: all; -webkit-user-select: all; }
@@ -132,9 +181,11 @@
 
 <main id="main" hidden>
   <div id="messages"></div>
+  <div id="asks"></div>
+  <button type="button" id="mode" role="switch" aria-checked="false" aria-label="달력으로 보기"><span>메모</span><i></i><span>달력</span></button>
   <div id="write">
     <form id="form">
-      <input id="title" placeholder="할 일이나 메모" aria-label="할 일이나 메모" maxlength="200" enterkeyhint="done" autocomplete="off">
+      <textarea id="title" rows="1" placeholder="할 일이나 메모" aria-label="할 일이나 메모" maxlength="2000" enterkeyhint="done" autocomplete="off"></textarea>
       <button id="add" class="main" aria-label="추가">+</button>
     </form>
     <div id="when" hidden>
@@ -143,22 +194,33 @@
       <span class="chip" id="dueChip"><span id="dueText">날짜</span><input id="due" type="date" aria-label="날짜 고르기"></span>
       <span class="chip" id="timeChip"><span id="timeText">시간</span><input id="time" type="time" aria-label="시간 고르기"></span>
     </div>
+    <div id="where" class="chips" role="group" aria-label="공유할 곳" hidden></div>
   </div>
+  <section id="cal" aria-label="달력" hidden>
+    <div id="calHead"><button type="button" id="calPrev" aria-label="지난달">‹</button><b id="calName" aria-live="polite"></b><button type="button" id="calNext" aria-label="다음 달">›</button></div>
+    <div id="calDays"></div>
+  </section>
+  <div id="calShow" class="chips" role="group" aria-label="달력에서 보기" hidden></div>
   <div id="list"></div>
   <details id="doneBox"><summary id="doneHead">완료한 일</summary><div id="doneList" class="card done"></div></details>
-  <button type="button" id="linkOpen">노트북 연결하기</button>
+  <div class="links">
+    <button type="button" id="clubOpen" hidden>공유 모임</button>
+    <button type="button" id="linkOpen">노트북 연결하기</button>
+  </div>
 </main>
 
 <dialog id="sheet" aria-labelledby="sheetHead">
   <form id="editForm">
     <h2 id="sheetHead">메모 고치기</h2>
     <label>내용<input id="eTitle" maxlength="200" autocomplete="off"></label>
+    <label>자세한 내용<textarea id="eNote" rows="3" maxlength="2000"></textarea></label>
     <div class="two">
       <label>날짜<input id="eDue" type="date"></label>
       <label>시간<input id="eTime" type="time"></label>
     </div>
     <button type="button" id="clear">날짜와 시간 지우기</button>
     <label>반복<select id="eRule"><option value="">반복 없음</option><option value="D">매일</option><option value="W">매주</option><option value="M">매월</option></select></label>
+    <label id="eShareLine" hidden>공유할 곳<select id="eShare"></select><span id="eShareNote"></span></label>
     <div class="acts">
       <button type="button" id="close">닫기</button>
       <button class="main">저장</button>
@@ -175,12 +237,23 @@
   <p id="linkNote"></p>
   <div class="acts"><button type="button" id="linkNew">새 코드</button><button type="button" id="linkClose" class="main">닫기</button></div>
 </dialog>
+<dialog id="clubSheet" aria-labelledby="clubHead">
+  <h2 id="clubHead">공유 모임</h2>
+  <div id="clubList"></div>
+  <label>모임에서 보일 내 이름<input id="clubMe" maxlength="20" autocomplete="off" placeholder="예: 김쌤"></label>
+  <h3>받은 코드로 들어가기</h3>
+  <form id="clubJoin" class="pair"><input id="clubCode" maxlength="24" aria-label="초대 코드" placeholder="ABCD-EFGH-JKLM" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false"><button class="main">들어가기</button></form>
+  <h3>새로 만들기</h3>
+  <form id="clubMake" class="pair"><input id="clubName" maxlength="20" aria-label="모임 이름" placeholder="모임 이름" autocomplete="off"><button class="main">만들기</button></form>
+  <p id="clubNote" role="status"></p>
+  <div class="acts"><button type="button" id="clubClose" class="main">닫기</button></div>
+</dialog>
 <div id="toast" role="status" hidden><span id="toastText"></span><button id="undo">되돌리기</button></div>
 
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { disableNetwork, enableNetwork, initializeFirestore, persistentLocalCache, collection, doc, getDoc, setDoc, updateDoc, writeBatch, onSnapshot, query, where, serverTimestamp }
+import { disableNetwork, enableNetwork, initializeFirestore, persistentLocalCache, collection, doc, getDoc, getDocs, setDoc, updateDoc, deleteDoc, writeBatch, onSnapshot, query, where, serverTimestamp, arrayUnion, arrayRemove, deleteField }
   from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 // "note" 이름을 따로 써서 관리 페이지 로그인과 섞이지 않게 함
@@ -205,6 +278,20 @@ const WEEK = "일월화수목금토";
 const weekday = day => WEEK[new Date(day + "T12:00:00").getDay()];
 const shortDay = day => `${Number(day.slice(5, 7))}/${Number(day.slice(8, 10))} (${weekday(day)})`;
 let space = "", tasks = [], stops = [], editing = null;
+const remember = (k, v) => { try { localStorage.setItem(k, v); } catch { } };
+const recall = k => { try { return localStorage.getItem(k) || ""; } catch { return ""; } };
+let features = { calendar: true, share: true };
+let calendar = recall("note-mode") === "cal", picked = today(), month = picked.slice(0, 7);
+let shareTo = "";            // 새 메모를 공유할 모임. 비어 있으면 나만
+const clubs = new Map();     // 내가 들어간 공유 모임
+const openRows = new Set();  // 펼친 긴 글
+let hiddenIn = new Set();    // 달력에서 안 볼 것 ("me" 또는 모임)
+try { hiddenIn = new Set(JSON.parse(recall("note-hide") || "[]")); } catch { }
+const MY_COLOR = "#E09A3A", CLUB_COLORS = ["#D4678A", "#4A93C9", "#6FA34F", "#8E6FCB", "#C0561F", "#2A9D8F"];
+const liveClubs = () => features.share ? [...clubs.values()].filter(c => c.state === "on" && !c.data.off) : [];
+const allTasks = () => tasks.concat(...liveClubs().map(c => c.events));
+const colorOf = c => CLUB_COLORS.includes(c.my.color) ? c.my.color : CLUB_COLORS[0];
+const isCal = () => calendar && features.calendar;
 
 /* ---------- 메모장 색: 관리 페이지에서 정한 색. 비서 프로그램의 표와 같아야 함 ---------- */
 const COLOR_KEYS = ["cPanel", "cLine", "cBtn", "cBtnText", "cHover", "cMini", "cBubble", "cInput", "cHead", "cText", "cSub"];
@@ -223,9 +310,11 @@ function paint(name) {
 }
 try { paint(localStorage.getItem("note-color")); } catch { }
 function readSettings(text) {
-  let color = "sun";
-  try { color = JSON.parse(text).color; } catch { }
+  let color = "sun", f = {};
+  try { const x = JSON.parse(text); color = x.color; f = x.features || {}; } catch { }
+  features = { calendar: f.calendar !== false, share: f.share !== false };
   paint(color);
+  draw();
   try { localStorage.setItem("note-color", color); } catch { }
 }
 
@@ -240,23 +329,37 @@ async function fail(e, joining) {
     if (device.exists()) { say("저장하거나 불러오지 못했어요. 잠시 뒤에 다시 해 주세요."); return; }
   } catch { return; }
   stops.forEach(stop => stop()); stops = []; space = "";
-  $("linkSheet").close(); $("sheet").close();
+  [...clubs.values()].forEach(dropClub);
+  $("linkSheet").close(); $("sheet").close(); $("clubSheet").close();
   show(false);
   say("연결이 끊겼어요. 새 코드를 넣어 주세요.");
 }
-function taskRef(id) { return doc(db, "spaces", space, "tasks", id); }
-function change(id, data) {
-  updateDoc(taskRef(id), { ...data, updatedAt: serverTimestamp() }).catch(e => fail(e));
+// 메모가 있는 곳: 내 메모이거나 공유 모임의 일정
+const taskRef = t => t.club ? doc(db, "clubs", t.club, "events", t.id) : doc(db, "spaces", space, "tasks", t.id);
+const clubFail = e => { if (e.code === "permission-denied") toast("그 모임에 저장하지 못했어요. 모임이 꺼졌거나 빠졌을 수 있어요."); else fail(e); };
+function change(t, data) {
+  updateDoc(taskRef(t), { ...data, updatedAt: serverTimestamp() }).catch(t.club ? clubFail : fail);
 }
-function create(data) {
-  const now = new Date();
-  const id = crypto.randomUUID();
+function fresh(data, club) {
+  const now = new Date(), id = crypto.randomUUID();
   const made = stamp(now).replace(/\D/g, "") + pad(now.getMilliseconds(), 3);
-  setDoc(taskRef(id), {
-    id, made, title: "", due: "", time: "", rule: "", star: false,
-    done: false, doneAt: "", deleted: false, ...data, updatedAt: serverTimestamp()
-  }).catch(e => fail(e));
-  return id;
+  return {
+    id, made, title: "", note: "", due: "", time: "", rule: "", star: false,
+    done: false, doneAt: "", deleted: false, ...data, ...(club ? { by: space } : {}), updatedAt: serverTimestamp()
+  };
+}
+function create(data, club = "") {
+  const x = fresh(data, club), t = { id: x.id, club };
+  setDoc(taskRef(t), x).catch(club ? clubFail : fail);
+  return t;
+}
+// 다른 곳으로 옮기기: 새로 만들고 원래 것을 지우는 일을 한꺼번에
+function moveTask(t, data, club) {
+  const pick = Object.fromEntries(["title", "note", "due", "time", "rule", "star", "done", "doneAt"].map(k => [k, t[k] ?? (k === "star" || k === "done" ? false : "")]));
+  const x = fresh({ ...pick, made: t.made, ...data }, club), batch = writeBatch(db);
+  batch.set(taskRef({ id: x.id, club }), x);
+  batch.update(taskRef(t), { deleted: true, updatedAt: serverTimestamp() });
+  batch.commit().catch(clubFail);
 }
 function nextDay(rule, from) {
   const d = new Date(from);
@@ -270,23 +373,23 @@ function nextDay(rule, from) {
   return dayText(d);
 }
 function toggle(t) {
-  if (t.done) { change(t.id, { done: false, doneAt: "" }); toast("다시 목록에 넣었어요."); return; }
+  if (t.done) { change(t, { done: false, doneAt: "" }); toast("다시 목록에 넣었어요."); return; }
   const doneAt = stamp(new Date());
   if (!t.rule) {
-    change(t.id, { done: true, doneAt });
-    toast("완료했어요!", () => change(t.id, { done: false, doneAt: "" }));
+    change(t, { done: true, doneAt });
+    toast("완료했어요!", () => change(t, { done: false, doneAt: "" }));
     return;
   }
   // 반복하는 일: 끝낸 것은 따로 남기고, 원래 것은 다음 날짜로 옮김
-  const copy = create({ title: t.title, due: t.due, time: t.time, done: true, doneAt });
+  const copy = create({ title: t.title, note: t.note || "", due: t.due, time: t.time, done: true, doneAt }, t.club);
   const base = t.due > today() ? t.due : today();
   const due = nextDay(t.rule, base + "T00:00:00");
-  change(t.id, { due });
-  toast(`완료했어요! 다음은 ${shortDay(due)}`, () => { change(t.id, { due: t.due }); change(copy, { deleted: true }); });
+  change(t, { due });
+  toast(`완료했어요! 다음은 ${shortDay(due)}`, () => { change(t, { due: t.due }); change(copy, { deleted: true }); });
 }
 function erase(t) {
-  change(t.id, { deleted: true });
-  toast("지웠어요.", () => change(t.id, { deleted: false }));
+  change(t, { deleted: true });
+  toast("지웠어요.", () => change(t, { deleted: false }));
 }
 
 /* ---------- 알림 줄 ---------- */
@@ -318,18 +421,85 @@ function delButton(t) {
   b.innerHTML = '<svg aria-hidden="true"><use href="#x"/></svg>';
   return b;
 }
+const dotOf = color => { const i = el("i", { className: "dot" }); i.style.background = color; return i; };
 function rowOf(t, showDay) {
-  const info = t.done ? t.doneAt.slice(5, 16).replace("-", "/") + " 완료"
-    : [showDay && t.due ? shortDay(t.due) : "", t.time, ruleName(t.rule || "")].filter(Boolean).join(" · ");
-  return el("div", { className: "row" },
+  const club = t.club && clubs.get(t.club);
+  const info = [...(t.done ? [t.doneAt.slice(5, 16).replace("-", "/") + " 완료"] : [showDay && t.due ? shortDay(t.due) : "", t.time, ruleName(t.rule || "")]),
+    ...(club ? [club.data.name, club.data.names[t.by] || ""] : [])].filter(Boolean).join(" · ");
+  const key = t.club + "/" + t.id, open = openRows.has(key);
+  const title = el("span", { className: open ? "t" : "t cut" }, t.title);
+  const text = el("button", { type: "button", className: "text", onclick: () => {
+    // 긴 글은 먼저 펼치고, 짧은 글은 바로 고치기
+    if (open) openRows.delete(key);
+    else if (t.note || title.scrollHeight > title.clientHeight + 2) openRows.add(key);
+    else { edit(t); return; }
+    draw();
+  } }, title, ...(open && t.note ? [el("span", { className: "n", textContent: t.note })] : []), ...(!open && t.note ? [el("span", { className: "m", textContent: "… 더 보기" })] : []));
+  if (open) text.setAttribute("aria-expanded", "true"); else if (t.note) text.setAttribute("aria-expanded", "false");
+  if (info) { const small = el("small"); if (club) small.append(dotOf(colorOf(club))); small.append(info); text.append(small); }
+  return el("div", { className: t.done ? "row done" : "row" },
     el("button", { type: "button", className: "check", role: "checkbox", "aria-checked": String(t.done), "aria-label": `${t.title} 완료`, onclick: () => toggle(t) }, el("i")),
-    el("button", { type: "button", className: "text", onclick: () => edit(t) }, t.title, ...(info ? [el("small", { textContent: info })] : [])),
-    ...(t.done ? [] : [el("button", { type: "button", className: "star", "aria-pressed": String(!!t.star), "aria-label": `${t.title} 중요`, textContent: t.star ? "★" : "☆", onclick: () => change(t.id, { star: !t.star }) })]),
+    text,
+    ...(open ? [el("button", { type: "button", className: "fix", textContent: "고치기", onclick: () => edit(t) })] : []),
+    ...(t.done ? [] : [el("button", { type: "button", className: "star", "aria-pressed": String(!!t.star), "aria-label": `${t.title} 중요`, textContent: t.star ? "★" : "☆", onclick: () => change(t, { star: !t.star }) })]),
     delButton(t));
 }
+/* ---------- 달력: 칸에는 점만 찍어서 글이 길어도 커지지 않음 ---------- */
+const sourceOf = t => t.club || "me";
+const sourceColor = k => k === "me" ? MY_COLOR : colorOf(clubs.get(k));
+// 반복하는 일이 그달에 또 있는 날 (저장된 날짜 다음부터)
+function laterDays(t, from, to) {
+  const days = [];
+  if (!t.rule || t.done || !t.due) return days;
+  for (let d = nextDay(t.rule, t.due + "T00:00:00"), i = 0; d <= to && i < 800; d = nextDay(t.rule, d + "T00:00:00"), i++) if (d >= from) days.push(d);
+  return days;
+}
+function drawCal(live) {
+  const [y, m] = month.split("-").map(Number), count = new Date(y, m, 0).getDate();
+  const from = month + "-01", to = month + "-" + pad(count), seen = live.filter(t => t.due && !hiddenIn.has(sourceOf(t)));
+  const by = new Map(), later = new Map();
+  const put = (map, day, t) => { if (!map.has(day)) map.set(day, []); map.get(day).push(t); };
+  seen.forEach(t => { put(by, t.due, t); laterDays(t, from, to).forEach(d => put(later, d, t)); });
+  $("calName").textContent = `${y}년 ${m}월`;
+  $("calDays").replaceChildren(...[...WEEK].map(w => el("span", { className: "w", textContent: w })), ...Array.from({ length: new Date(y, m - 1, 1).getDay() }, () => el("span")),
+    ...Array.from({ length: count }, (_, i) => {
+      const day = month + "-" + pad(i + 1), list = by.get(day) || [], more = later.get(day) || [];
+      const kinds = [...new Set(list.concat(more).map(sourceOf))].slice(0, 3);
+      return el("button", { type: "button", className: day === today() ? "now" : "", "aria-pressed": String(day === picked), "aria-label": `${m}월 ${i + 1}일, 일정 ${list.length + more.length}개`,
+        onclick: () => { picked = day; draw(); drawWhen(); } }, String(i + 1), el("i", {}, ...kinds.map(k => {
+          const d = dotOf(sourceColor(k));
+          if (!list.concat(more).some(t => sourceOf(t) === k && !t.done)) d.classList.add("old");
+          return d;
+        })));
+    }));
+  const shown = liveClubs();
+  $("calShow").hidden = !shown.length;
+  $("calShow").replaceChildren(...["me", ...shown.map(c => c.id)].map(k => el("button", { type: "button", className: hiddenIn.has(k) ? "chip off" : "chip", "aria-pressed": String(!hiddenIn.has(k)),
+    onclick: () => { if (hiddenIn.has(k)) hiddenIn.delete(k); else hiddenIn.add(k); remember("note-hide", JSON.stringify([...hiddenIn])); draw(); } }, dotOf(sourceColor(k)), k === "me" ? "나만" : clubs.get(k).data.name)));
+  const order = t => (t.done ? "1" : "0") + (t.time || "99") + t.made;
+  const day = (by.get(picked) || []).sort((a, b) => order(a) < order(b) ? -1 : 1), more = later.get(picked) || [];
+  const rows = day.map(t => rowOf(t)).concat(more.map(t => el("div", { className: "row" }, el("button", { type: "button", className: "text", style: "padding-left:18px", onclick: () => edit(t) },
+    el("span", { className: "t cut" }, t.title), el("small", { textContent: ruleName(t.rule) + " 반복 예정" })))));
+  $("list").replaceChildren(el("section", { className: "part" }, el("h2", {}, shortDay(picked), ...(rows.length ? [el("span", { textContent: rows.length })] : [])),
+    el("div", { className: "card" }, ...(rows.length ? rows : [el("div", { className: "empty", style: "padding:20px 16px", textContent: "일정이 없어요" })]))));
+}
+function turn(n) {
+  const [y, m] = month.split("-").map(Number), d = new Date(y, m - 1 + n, 1);
+  month = `${d.getFullYear()}-${pad(d.getMonth() + 1)}`;
+  picked = month === today().slice(0, 7) ? today() : month + "-01";
+  draw(); drawWhen();
+}
+$("calPrev").onclick = () => turn(-1);
+$("calNext").onclick = () => turn(1);
+$("mode").onclick = () => {
+  calendar = !calendar;
+  remember("note-mode", calendar ? "cal" : "memo");
+  if (calendar) { picked = today(); month = picked.slice(0, 7); }
+  draw(); drawWhen();
+};
 function draw() {
   const now = today(), next = after(1), d = new Date();
-  const live = tasks.filter(t => !t.deleted);
+  const live = allTasks().filter(t => !t.deleted);
   const key = t => (t.due || "9999") + (t.time || "99") + t.made;
   const todo = live.filter(t => !t.done).sort((a, b) => (!!b.star - !!a.star) || (key(a) < key(b) ? -1 : 1));
   const done = live.filter(t => t.done).sort((a, b) => (a.doneAt < b.doneAt ? 1 : -1));
@@ -340,6 +510,13 @@ function draw() {
   $("today").textContent = `${d.getMonth() + 1}월 ${d.getDate()}일 ${WEEK[d.getDay()]}요일`;
   const n = todo.filter(t => t.due === now).length;
   $("count").textContent = n ? `오늘 할 일이 ${n}개 있어요.` : "오늘 할 일은 없어요.";
+  drawAsks();
+  $("mode").hidden = !features.calendar;
+  $("mode").setAttribute("aria-checked", String(isCal()));
+  $("cal").hidden = !isCal();
+  $("clubOpen").hidden = !(features.share && clubsReady);
+  if (isCal()) { $("doneBox").hidden = true; drawCal(live); return; }
+  $("calShow").hidden = true;
   $("list").replaceChildren(...parts.map(([name, test, showDay, cls]) => {
     const list = todo.filter(test);
     return list.length ? el("section", { className: cls || "part" }, el("h2", {}, name, el("span", { textContent: list.length })), el("div", { className: "card" }, ...list.map(t => rowOf(t, showDay)))) : "";
@@ -362,6 +539,12 @@ function show(on) {
 function edit(t) {
   editing = t;
   $("eTitle").value = t.title; $("eDue").value = t.due; $("eTime").value = t.time; $("eRule").value = (t.rule || "").slice(0, 1);
+  $("eNote").value = t.note || "";
+  const list = liveClubs(), mine = !t.club || t.by === space;
+  $("eShareLine").hidden = !list.length;
+  $("eShare").replaceChildren(el("option", { value: "", textContent: "나만" }), ...list.map(c => el("option", { value: c.id, textContent: c.data.name })));
+  $("eShare").value = t.club; $("eShare").disabled = !mine;
+  $("eShareNote").textContent = mine ? "" : "쓴 사람만 바꿀 수 있어요.";
   $("sheet").showModal();
   document.activeElement.blur();   // 자판이 바로 올라와 화면을 가리지 않게
 }
@@ -370,7 +553,7 @@ $("sheet").onclick = e => { if (e.target === $("sheet")) $("sheet").close(); };
 $("clear").onclick = () => { $("eDue").value = $("eTime").value = $("eRule").value = ""; };
 $("editForm").onsubmit = e => {
   e.preventDefault();
-  const t = editing, v = { title: $("eTitle").value.trim(), time: $("eTime").value, due: $("eDue").value, rule: $("eRule").value };
+  const t = editing, v = { title: $("eTitle").value.trim(), time: $("eTime").value, due: $("eDue").value, rule: $("eRule").value, note: $("eNote").value.trim() };
   if (!v.title) { $("eTitle").focus(); return; }
   if (!v.due && (v.time || v.rule)) v.due = today();
   if (v.rule === (t.rule || "").slice(0, 1) && v.due === t.due) v.rule = t.rule || "";
@@ -379,13 +562,23 @@ $("editForm").onsubmit = e => {
   // 바꾼 칸만 보냄: 그 사이 비서에서 고친 다른 칸을 덮지 않게
   const data = Object.fromEntries(Object.entries(v).filter(([k, x]) => x !== (t[k] || "")));
   $("sheet").close();
-  if (Object.keys(data).length) { change(t.id, data); toast("고쳤어요."); }
+  const to = $("eShareLine").hidden || $("eShare").disabled ? t.club : $("eShare").value;
+  if (to !== t.club) { moveTask(t, data, to); toast(to ? `'${clubs.get(to).data.name}'에 공유했어요.` : "이제 나만 볼 수 있어요."); return; }
+  if (Object.keys(data).length) { change(t, data); toast("고쳤어요."); }
 };
 
 /* ---------- 적기 ---------- */
 function drawWhen() {
   const due = $("due").value, time = $("time").value, other = due && due !== today() && due !== after(1);
   $("when").hidden = !($("title").value || due || time);
+  const box = $("title");
+  box.style.height = "auto"; box.style.height = box.scrollHeight + 4 + "px";   // 3줄까지 늘고 그다음은 안에서 넘김
+  box.placeholder = isCal() ? `${shortDay(picked)}에 적기` : "할 일이나 메모";
+  const list = liveClubs();
+  if (!list.some(c => c.id === shareTo)) shareTo = "";
+  $("where").hidden = $("when").hidden || !list.length;
+  $("where").replaceChildren(el("small", { textContent: "공유할 곳" }), ...["", ...list.map(c => c.id)].map(k => el("button", { type: "button", className: k === shareTo ? "chip on" : "chip", "aria-pressed": String(k === shareTo),
+    onclick: () => { shareTo = k; drawWhen(); } }, k ? clubs.get(k).data.name : "나만")));
   $("chipToday").classList.toggle("on", due === today());
   $("chipNext").classList.toggle("on", due === after(1));
   $("dueChip").classList.toggle("on", !!other);
@@ -398,15 +591,233 @@ $("chipToday").onclick = () => pickDay(today());
 $("chipNext").onclick = () => pickDay(after(1));
 $("title").oninput = $("due").oninput = $("time").oninput = $("due").onchange = $("time").onchange = drawWhen;
 for (const id of ["due", "time"]) $(id).onclick = () => { try { $(id).showPicker(); } catch { } };
+// 첫 줄은 제목, 나머지는 자세한 내용
+function splitText(text) {
+  const [first, ...rest] = text.trim().split(/\r?\n/);
+  const title = first.trim();
+  return { title: title.slice(0, 200), note: [title.slice(200), ...rest].join("\n").trim() };
+}
+// 달력에서 "31일 장보기"처럼 날짜를 직접 쓴 경우
+function readDay(title) {
+  const now = today(), [y, m] = now.split("-").map(Number);
+  const make = (yy, mm, dd) => { const d = new Date(yy, mm - 1, dd, 12); return d.getDate() === dd && d.getMonth() === (mm - 1) % 12 ? dayText(d) : ""; };
+  let due = "", hit;
+  if ((hit = /(?<![\d/])(\d{1,2})\s*(?:\/|월)\s*(\d{1,2})(?![\d/])일?(?:까지|에)?/.exec(title)) && hit[1] >= 1 && hit[1] <= 12) {
+    due = make(y, +hit[1], +hit[2]);
+    if (due && due < now) due = make(y + 1, +hit[1], +hit[2]);
+  } else if (hit = /(?<![\d/박])(\d{1,2})일(?:까지|에)?(?=\s|$)(?!\s*(?:동안|전|뒤|후|연속))/.exec(title)) {
+    for (let i = +hit[1] < +now.slice(8) ? 1 : 0; i < 4 && !due; i++) due = make(y + Math.floor((m - 1 + i) / 12), (m - 1 + i) % 12 + 1, +hit[1]);
+  } else if (hit = /(?<![가-힣])(오늘|내일|모레)(?:까지)?(?=\s|$)/.exec(title)) due = after(["오늘", "내일", "모레"].indexOf(hit[1]));
+  if (!due) return { title, due: "" };
+  return { title: (title.slice(0, hit.index) + " " + title.slice(hit.index + hit[0].length)).replace(/\s+/g, " ").trim() || "할 일", due };
+}
 $("form").onsubmit = e => {
   e.preventDefault();
-  const title = $("title").value.trim();
+  let { title, note } = splitText($("title").value);
   if (!title) return;
   const time = $("time").value;
-  create({ title, time, due: $("due").value || (time ? today() : "") });
+  let due = $("due").value;
+  if (isCal() && !due) {
+    const x = readDay(title);
+    title = x.title; due = x.due || picked;
+    picked = due; month = due.slice(0, 7);
+  }
+  create({ title, note, time, due: due || (time ? today() : "") }, shareTo);
   $("title").value = $("due").value = $("time").value = "";
-  drawWhen();
+  shareTo = "";   // 실수로 공유되지 않게 다음 메모는 늘 나만
+  draw(); drawWhen();
 };
+$("title").onkeydown = e => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); $("form").requestSubmit(); } };
+
+/* ---------- 공유 모임 ---------- */
+let clubsReady = false;      // 보안 규칙이 아직 없으면 버튼을 보이지 않음
+const clubRef = id => doc(db, "clubs", id);
+const myClubRef = id => doc(db, "spaces", space, "clubs", id);
+const askRef = (id, who) => doc(db, "clubs", id, "asks", who);
+const nameOf = c => c.data ? c.data.name : c.my.name || "공유 모임";
+function stopClub(c) { c.stops.forEach(stop => stop()); c.stops = []; c.events = []; c.asks = []; c.inside = ""; }
+function dropClub(c) { stopClub(c); clubs.delete(c.id); }
+function redraw() { draw(); drawWhen(); drawClubs(); }
+function watchClubs() {
+  return onSnapshot(collection(db, "spaces", space, "clubs"), s => {
+    clubsReady = true;
+    const now = new Map(s.docs.map(d => [d.id, d.data()]));
+    [...clubs.values()].forEach(c => { if (!now.has(c.id)) dropClub(c); });
+    now.forEach((my, id) => {
+      const c = clubs.get(id);
+      if (c) { c.my = my; return; }
+      const added = { id, my, data: null, state: "load", events: [], asks: [], stops: [], inside: "" };
+      clubs.set(id, added);
+      startClub(added);
+    });
+    redraw();
+  }, () => { clubsReady = false; draw(); });
+}
+function startClub(c) {
+  stopClub(c);
+  c.stops.push(onSnapshot(clubRef(c.id), s => {
+    if (!s.exists()) { leftClub(c); return; }
+    c.data = s.data(); c.state = "on";
+    if (!c.my.joined) {
+      c.my.joined = true;
+      updateDoc(myClubRef(c.id), { joined: true, name: c.data.name }).catch(() => { });
+      if (c.data.owner !== space) toast(`'${c.data.name}' 모임에 들어왔어요!`);
+    }
+    // 켜짐, 꺼짐, 만든 사람이 바뀌면 다시 붙임
+    const inside = (c.data.off ? "off" : "on") + (c.data.owner === space ? "+" : "");
+    if (c.inside !== inside) {
+      c.stops.splice(1).forEach(stop => stop());
+      c.inside = inside; c.events = []; c.asks = [];
+      if (!c.data.off) c.stops.push(watchEvents(c));
+      if (c.data.owner === space) c.stops.push(onSnapshot(collection(db, "clubs", c.id, "asks"), x => { c.asks = x.docs.map(d => ({ space: d.id, name: d.data().name })); redraw(); }, () => { }));
+    }
+    redraw();
+  }, e => { if (e.code === "permission-denied") outside(c); }));
+}
+function watchEvents(c) {
+  let ready = false;
+  return onSnapshot(collection(db, "clubs", c.id, "events"), s => {
+    c.events = s.docs.map(d => ({ note: "", ...d.data(), club: c.id }));
+    if (ready && c.my.alert !== false) {
+      const now = s.docChanges().filter(x => x.type === "added").map(x => x.doc.data()).filter(x => x.by !== space && !x.deleted && !x.done);
+      if (now.length) toast(`${c.data.name} · 새 일정: ${now[0].title.slice(0, 40)}` + (now.length > 1 ? ` 외 ${now.length - 1}개` : ""));
+    }
+    ready = true;
+    draw();
+  }, () => { c.events = []; draw(); });
+}
+// 모임을 볼 수 없을 때: 수락을 기다리는 중인지, 빠진 것인지 확인
+async function outside(c) {
+  const mine = space;
+  stopClub(c);
+  try {
+    const ask = await getDoc(askRef(c.id, mine));
+    if (space !== mine || clubs.get(c.id) !== c) return;
+    if (!ask.exists()) { leftClub(c); return; }
+    c.state = "wait"; c.data = null;
+    let first = true;
+    c.stops.push(onSnapshot(askRef(c.id, mine), s => { if (s.exists()) { first = false; return; } if (!first) startClub(c); }, () => { }));
+    redraw();
+  } catch { /* 인터넷이나 규칙 문제면 목록을 건드리지 않음 */ }
+}
+function leftClub(c) {
+  toast(c.my.joined ? `'${nameOf(c)}' 모임에서 빠졌거나 모임이 없어졌어요.` : `'${nameOf(c)}' 모임에 들어가지 못했어요.`);
+  dropClub(c);
+  deleteDoc(myClubRef(c.id)).catch(() => { });
+  redraw();
+}
+const soon = work => Promise.race([work, new Promise((_, no) => setTimeout(() => no(new Error("인터넷이 잘 안 되는 것 같아요. 잠시 뒤에 다시 해 주세요.")), 12000))]);
+async function clubDo(work) {
+  $("clubNote").textContent = "잠깐만요...";
+  try { $("clubNote").textContent = (await work()) || ""; }
+  catch (e) { $("clubNote").textContent = e.code ? "하지 못했어요. 인터넷과 휴대폰 시간을 확인하고 다시 해 주세요." : e.message; }
+  drawClubs();
+}
+const newColor = () => CLUB_COLORS.find(x => ![...clubs.values()].some(c => colorOf(c) === x)) || CLUB_COLORS[0];
+function myName() {
+  const name = $("clubMe").value.trim();
+  if (!name) { $("clubMe").focus(); throw new Error("모임에서 보일 내 이름을 적어 주세요."); }
+  remember("note-name", name);
+  return name;
+}
+const letters12 = () => Array.from(crypto.getRandomValues(new Uint8Array(12)), b => "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[b % 32]).join("").match(/.{4}/g).join("-");
+$("clubMake").onsubmit = e => { e.preventDefault(); clubDo(async () => {
+  const me = myName(), name = $("clubName").value.trim();
+  if (!name) throw new Error("모임 이름을 적어 주세요.");
+  const id = "c" + crypto.randomUUID().replaceAll("-", "").slice(0, 20), color = newColor();
+  await soon(setDoc(clubRef(id), { name, owner: space, members: [space], names: { [space]: me }, off: false, createdAt: serverTimestamp(), updatedAt: serverTimestamp() }));
+  await soon(setDoc(myClubRef(id), { name, color, alert: true, joined: true }));
+  $("clubName").value = "";
+  if (clubs.has(id)) clubs.get(id).open = true;
+  return `'${name}' 모임을 만들었어요. 초대 코드를 만들어 보내 주세요.`;
+}); };
+$("clubJoin").onsubmit = e => { e.preventDefault(); clubDo(async () => {
+  const me = myName(), plain = $("clubCode").value.toUpperCase().replace(/[^A-Z0-9]/g, "");
+  if (plain.length !== 12) throw new Error("코드 12자리를 다시 확인해 주세요.");
+  const code = plain.match(/.{4}/g).join("-"), found = await soon(getDoc(doc(db, "clubcodes", code)));
+  if (!found.exists()) throw new Error("없는 코드예요. 노트북 연결 코드가 아니라 모임 초대 코드인지 확인해 주세요.");
+  const { club, name, expiresAt } = found.data();
+  if (expiresAt.toMillis() < Date.now()) throw new Error("기한이 지난 코드예요. 새 코드를 받아 주세요.");
+  if (clubs.has(club)) throw new Error(clubs.get(club).state === "wait" ? "이미 수락을 기다리는 중이에요." : "이미 들어가 있는 모임이에요.");
+  await soon(setDoc(askRef(club, space), { name: me, code, createdAt: serverTimestamp() }));
+  await soon(setDoc(myClubRef(club), { name, color: newColor(), alert: true, joined: false }));
+  $("clubCode").value = "";
+  return `'${name}' 모임을 만든 사람이 수락하면 들어가요.`;
+}); };
+const setClub = (c, data) => soon(updateDoc(clubRef(c.id), { ...data, updatedAt: serverTimestamp() }));
+async function answer(c, a, yes) {
+  const batch = writeBatch(db);
+  if (yes) batch.update(clubRef(c.id), { members: arrayUnion(a.space), ["names." + a.space]: a.name, updatedAt: serverTimestamp() });
+  batch.delete(askRef(c.id, a.space));
+  await soon(batch.commit());
+  return yes ? `${a.name}님이 들어왔어요.` : "거절했어요.";
+}
+function askBox(c, a) {
+  const go = yes => answer(c, a, yes).then(t => toast(t), () => toast("하지 못했어요. 인터넷을 확인하고 다시 해 주세요."));
+  return el("div", { className: "ask" }, el("p", { textContent: `${a.name}님이 '${c.data.name}' 모임에 들어오고 싶어 해요.` }),
+    el("button", { type: "button", className: "main", textContent: "수락", onclick: () => go(true) }), el("button", { type: "button", textContent: "거절", onclick: () => go(false) }));
+}
+function drawAsks() {
+  $("asks").replaceChildren(...(features.share ? [...clubs.values()].filter(c => c.state === "on").flatMap(c => c.asks.map(a => askBox(c, a))) : []));
+}
+async function removeClub(c) {
+  const events = await soon(getDocs(collection(db, "clubs", c.id, "events"))), asks = await soon(getDocs(collection(db, "clubs", c.id, "asks")));
+  const refs = [...events.docs, ...asks.docs].map(d => d.ref);
+  for (let i = 0; i < refs.length; i += 400) {
+    const batch = writeBatch(db);
+    refs.slice(i, i + 400).forEach(r => batch.delete(r));
+    await soon(batch.commit());
+  }
+  const name = c.data.name, batch = writeBatch(db);
+  batch.delete(clubRef(c.id)); batch.delete(myClubRef(c.id));
+  dropClub(c);
+  await soon(batch.commit());
+  return `'${name}' 모임을 지웠어요.`;
+}
+function drawClubs() {
+  if (!$("clubSheet").open) return;
+  const b = (text, work, cls = "") => el("button", { type: "button", className: cls, textContent: text, onclick: () => clubDo(work) });
+  $("clubList").replaceChildren(...[...clubs.values()].map(c => {
+    if (c.state !== "on") return el("div", { className: "club" }, el("div", { className: "line", style: "border:0" }, nameOf(c), el("small", { textContent: c.state === "wait" ? "수락을 기다리는 중" : "확인하는 중" })),
+      ...(c.state === "wait" ? [el("div", { className: "acts" }, b("그만두기", async () => { await soon(deleteDoc(askRef(c.id, space))); await soon(deleteDoc(myClubRef(c.id))); return "그만뒀어요."; }))] : []));
+    const d = c.data, own = d.owner === space;
+    const box = el("details", { className: "club", open: !!c.open }, el("summary", {}, dotOf(colorOf(c)), d.name, el("small", { textContent: d.members.length + "명" + (d.off ? " · 꺼짐" : "") })));
+    box.ontoggle = () => { c.open = box.open; };
+    d.members.forEach(m => box.append(el("div", { className: "line" }, el("span", { textContent: (d.names[m] || "이름 없음") + (m === d.owner ? " (만든 사람)" : "") + (m === space ? " · 나" : "") }),
+      ...(own && m !== space ? [el("span", {}, b("넘기기", async () => {
+        if (!confirm(`${d.names[m]}님에게 모임을 넘길까요? 이제 이 사람이 초대하고 관리해요.`)) return "";
+        await setClub(c, { owner: m }); return "넘겼어요.";
+      }), " ", b("빼기", async () => {
+        if (!confirm(`${d.names[m]}님을 모임에서 뺄까요? 쓴 일정은 남아요.`)) return "";
+        await setClub(c, { members: arrayRemove(m), ["names." + m]: deleteField() }); return "뺐어요.";
+      }))] : []))));
+    const alert = el("input", { type: "checkbox", checked: c.my.alert !== false, onchange: () => updateDoc(myClubRef(c.id), { alert: alert.checked }).catch(() => { }) });
+    box.append(el("label", { className: "line", style: "margin:0;font-size:16px;color:inherit" }, "새 일정 알림", alert),
+      el("div", { className: "line" }, "모임 색", el("div", { className: "colors" }, ...CLUB_COLORS.map((x, i) => {
+        const k = el("button", { type: "button", "aria-label": `모임 색 ${i + 1}`, "aria-pressed": String(colorOf(c) === x), onclick: () => updateDoc(myClubRef(c.id), { color: x }).catch(() => { }) }, el("i"));
+        k.firstChild.style.background = x; return k;
+      }))));
+    if (own && c.code) box.append(el("div", { className: "line" }, el("span", { className: "code", textContent: c.code }), el("small", { textContent: "24시간 동안" })));
+    box.append(el("div", { className: "acts" }, ...(own ? [
+      b("초대 코드", async () => {
+        const code = letters12();
+        await soon(setDoc(doc(db, "clubcodes", code), { club: c.id, name: d.name, createdAt: serverTimestamp(), expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000) }));
+        c.code = code; return "코드를 보내 주세요. 들어오려는 사람은 수락해야 들어와요.";
+      }, "main"),
+      b("이름 바꾸기", async () => { const name = (prompt("모임 이름", d.name) || "").trim().slice(0, 20); if (!name || name === d.name) return ""; await setClub(c, { name }); return "바꿨어요."; }),
+      b(d.off ? "다시 켜기" : "모임 끄기", async () => { await setClub(c, { off: !d.off }); return d.off ? "다시 켰어요." : "껐어요. 일정은 남아 있고, 다시 켜면 보여요."; }),
+      b("지우기", async () => { if (!confirm(`'${d.name}' 모임을 지울까요? 공유 일정도 모두 사라지고 되돌릴 수 없어요. 잠시 숨기려면 '모임 끄기'를 써 주세요.`)) return ""; return removeClub(c); })
+    ] : [b("모임에서 나가기", async () => {
+      if (!confirm(`'${d.name}' 모임에서 나갈까요? 쓴 일정은 모임에 남아요.`)) return "";
+      await soon(updateDoc(clubRef(c.id), { members: arrayRemove(space), ["names." + space]: deleteField(), updatedAt: serverTimestamp() }));
+      dropClub(c); await soon(deleteDoc(myClubRef(c.id))); return "나왔어요.";
+    })])));
+    return box;
+  }));
+}
+$("clubOpen").onclick = () => { $("clubNote").textContent = ""; if (!$("clubMe").value) $("clubMe").value = recall("note-name"); $("clubSheet").showModal(); document.activeElement.blur(); drawClubs(); };
+$("clubClose").onclick = () => $("clubSheet").close();
+$("clubSheet").onclick = e => { if (e.target === $("clubSheet")) $("clubSheet").close(); };
 
 /* ---------- 다른 기기를 연결할 코드: 10분 동안 한 번만 쓸 수 있음 ---------- */
 let codeTimer = 0;
@@ -447,10 +858,12 @@ async function open() {
   show(true);
   net();
   stops = [
-    onSnapshot(collection(db, "spaces", space, "tasks"), s => { tasks = s.docs.map(d => d.data()); draw(); }, e => fail(e)),
+    onSnapshot(collection(db, "spaces", space, "tasks"), s => { tasks = s.docs.map(d => ({ note: "", ...d.data(), club: "" })); draw(); }, e => fail(e)),
     onSnapshot(query(collection(db, "spaces", space, "messages"), where("readAt", "==", null)), s => drawMessages(s.docs), e => fail(e)),
-    onSnapshot(doc(db, "spaces", space), s => readSettings(s.exists() ? s.data().settings : ""), () => { })
+    onSnapshot(doc(db, "spaces", space), s => readSettings(s.exists() ? s.data().settings : ""), () => { }),
+    watchClubs()
   ];
+  drawWhen();
 }
 const net = () => { if (space) say(navigator.onLine ? "" : "인터넷이 끊겼어요. 지금 적어도 연결되면 저절로 맞춰져요."); };
 addEventListener("online", net);
