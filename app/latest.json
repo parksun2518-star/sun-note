@@ -1,6 +1,6 @@
 {
-    "version":  14,
-    "sha256":  "1ae7262dbf5fd184371d5c0fb12459f7f4d558a9decd0f0cec1b316d5e42a107",
+    "version":  15,
+    "sha256":  "c472ccffe093be9ec53e21765681e3fbe7a1a5d40b8017c1817a9f96bbbef756",
     "date":  "2026-12-30",
-    "note":  "출결 탭 (휴대폰에서 적고 노트북에서 보기)"
+    "note":  "출결: 빠른 체크는 느낌표로 기억하고 사유 입력, 질병결석처럼 표시"
 }

@@ -198,6 +198,7 @@
   #attGrid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); margin: 6px 0 10px; }
   #attGrid button { background: transparent; border-radius: 12px; padding: 3px 0 0; min-height: 56px; display: flex; flex-direction: column; align-items: center; font-size: 12px; line-height: 1.3; color: var(--soft); }
   #attGrid b { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; font-size: 17px; font-weight: 400; color: var(--cText); }
+  #attGrid span { word-break: keep-all; }
   #attGrid .has b { background: var(--cBtn); color: var(--cBtnText); font-weight: bold; }
   #attGrid .c1 b { background: #C93A34; color: white; }
   #attGrid .c2 b { background: #FFC233; color: #3A2208; }
@@ -395,6 +396,7 @@
 </dialog>
 <dialog id="attSheet" class="pop" aria-labelledby="attSheetHead">
   <div class="top"><h2 id="attSheetHead"></h2><button type="button" id="attClose">닫기</button></div>
+  <p id="attAsk"></p>
   <div id="attStepBox"><p>서류와 나이스</p><div class="pick" style="--n:3" id="attStep"></div></div>
   <p>무엇</p><div class="pick" id="attKind"></div>
   <p>사유</p><div class="pick" style="--n:3" id="attWhy"></div>
@@ -829,10 +831,13 @@ function show(on) {
 
 /* ---------- 출결 (2.14) ----------
    하루에 한 학생이 하나: attend/2026-12-30-07. 이름 없이 번호만. 설정은 attend/setup
-   slots: 조회 0, 교시 1~9, 종례 10. 지각은 마지막으로 없던 때, 조퇴는 처음 없던 때, 결과는 없던 때 모두. 비서.ps1 과 같게 유지 */
+   slots: 조회 0, 교시 1~9, 종례 10. 지각은 마지막으로 없던 때, 조퇴는 처음 없던 때, 결과는 없던 때 모두. 비서.ps1 과 같게 유지
+   why 가 비어 있으면 아직 안 정한 학생(느낌표). 그때 kind 는 "결과"로 두고 slots 에 빠른 체크에서 없던 때만 모아 둠. 결석, 지각은 사유를 적을 때 사람이 고름 */
 const ATT_SET = { on: false, count: 30, skip: "", periods: 7, lamp: false };
 const ATT_KINDS = ["결석", "지각", "조퇴", "결과"], ATT_WHYS = ["질병", "인정", "생리 인정", "미인정", "기타"], ATT_STEPS = ["서류 안 받음", "서류 받음", "나이스 완료"];
 let att = new Map(), attSet = { ...ATT_SET }, attReady = false, attView = false, attDay = today(), attQuick = null, attMarked = new Set(), attNow = null;
+// 오늘 빠른 체크를 한 때들. 다음 체크에서 앞에 없던 번호를 미리 눌러 두려고 이 휴대폰에만 기억
+const attChecks = day => { const [d, s] = recall("att-checks").split("|"); return d === day && s ? s.split(",").map(Number) : []; };
 const attId = (day, no) => day + "-" + pad(no);
 const attTimes = () => [0, ...Array.from({ length: attSet.periods }, (_, i) => i + 1), 10];
 const attTime = n => n === 0 ? "조회" : n === 10 ? "종례" : n + "교시";
@@ -845,7 +850,10 @@ function attWhen(r) {
   const mid = list.filter(n => n > 0 && n < 10);
   return [...(list.includes(0) ? ["조회"] : []), ...(mid.length ? [mid.join("·") + "교시"] : []), ...(list.includes(10) ? ["종례"] : [])].join("·");
 }
-const attText = r => [r.no + "번", r.kind, r.why, attWhen(r) && `(${attWhen(r)})`].filter(Boolean).join(" ");
+const attName = r => r.why + r.kind;
+const attText = r => [r.no + "번", r.why ? attName(r) : "! 사유 입력", attWhen(r) && `(${attWhen(r)})`].filter(Boolean).join(" ");
+// 아직 안 정한 학생이 없던 때. 예전 버전은 조회에 없으면 결석으로 적었음
+const attSeen = r => r.kind === "결석" ? [0] : attSlots(r);
 const attGone = (r, t) => { const s = attSlots(r); return r.kind === "결석" || (r.kind === "지각" ? t <= s[0] : r.kind === "조퇴" ? t >= s[0] : s.includes(t)); };
 const attLive = () => [...att.values()].filter(r => !r.deleted);
 const attLeft = () => attLive().filter(r => !r.why).sort((a, b) => attId(a.day, a.no) < attId(b.day, b.no) ? -1 : 1);
@@ -853,11 +861,16 @@ const attLeft = () => attLive().filter(r => !r.why).sort((a, b) => attId(a.day, 
 function attApply(r, day, no, t, gone) {
   const base = r || { day, no, why: "", step: 0, note: "" }, times = attTimes(), before = times[times.indexOf(t) - 1];
   const make = (kind, slots) => ({ ...base, kind, slots: slots.join(",") });
+  // 사유를 안 적은 학생은 결석인지 지각인지 정하지 않고 없던 때만 기억
+  if (!r || !r.why) {
+    const seen = r ? attSeen(r) : [];
+    if (seen.includes(t) === gone) return r;
+    const list = gone ? [...seen, t].sort((a, b) => a - b) : seen.filter(x => x !== t);
+    return list.length ? make("결과", list) : null;
+  }
   if (r && attGone(r, t) === gone) return r;
-  if (!r && !gone) return null;
-  const s = r ? attSlots(r) : [];
+  const s = attSlots(r);
   if (gone) {
-    if (!r) return t === 0 ? make("결석", []) : make("조퇴", [t]);
     if (r.kind === "지각") return make("지각", [t]);
     if (r.kind === "조퇴") return t === 0 ? make("결석", []) : make("조퇴", [t]);
     if (before === Math.max(...s) && times.indexOf(t) - times.indexOf(s[0]) === s.length) return s[0] === 0 ? make("결석", []) : make("조퇴", [s[0]]);
@@ -870,7 +883,7 @@ function attApply(r, day, no, t, gone) {
 }
 const attFail = e => { if (e.code === "permission-denied") toast("출결을 저장하지 못했어요. 잠시 뒤에 다시 해 주세요."); else fail(e); };
 // changes: [전 기록, 새 기록(null 이면 지움)]
-function attWrite(changes, text) {
+function attWrite(changes, text, back) {
   // 한 묶음으로 보내면 보안 규칙이 한 번에 검사할 수 있는 양을 넘을 수 있어서 한 명씩 보냄
   const send = list => {
     let told = false;
@@ -882,7 +895,7 @@ function attWrite(changes, text) {
   };
   if (!changes.length) return;
   send(changes);
-  toast(text, () => send(changes.map(([was, now]) => [now, was])));
+  toast(text, () => { send(changes.map(([was, now]) => [now, was])); if (back) back(); });
 }
 function readAtt(docs) {
   attReady = true;
@@ -910,19 +923,19 @@ function drawAtt() {
   $("attPrev").disabled = quick || attDay <= attFrom(); $("attNext").disabled = quick || attDay >= after(30);
   $("attSetOpen").hidden = quick;
   $("attInfo").className = quick ? "on" : "";
-  $("attInfo").textContent = quick ? `${attTime(attQuick)} · 없는 번호를 누르세요 (${attMarked.size}명)` : list.length ? `${list.length}명 적음` : "번호를 누르면 출결을 적어요.";
+  $("attInfo").textContent = quick ? `${attTime(attQuick)} · 없는 번호를 누르세요 (${attMarked.size}명)` : list.some(r => !r.why) ? "! 는 사유를 입력하라는 표시예요. 번호를 눌러 적어 주세요." : list.length ? `${list.length}명 적음` : "번호를 누르면 출결을 적어요.";
   const skip = new Set(attSet.skip.split(",").map(Number));
   $("attGrid").replaceChildren(...Array.from({ length: attSet.count }, (_, i) => i + 1).filter(n => !skip.has(n)).map(n => {
     const r = att.get(attId(attDay, n)), has = r && !r.deleted, on = quick && attMarked.has(n), tag = el("span");
     if (on) tag.append("없음");
-    else if (has && !quick) { if (!r.why) tag.append(el("i", { textContent: "! " })); tag.append(r.kind); }
-    const b = el("button", { type: "button", onclick: () => attTap(n), "aria-label": on ? n + "번 없음" : has ? attText(r) + (r.why ? attSet.lamp ? " " + ATT_STEPS[r.step] : "" : " 사유 안 적음") : n + "번" }, el("b", { textContent: n }), tag);
+    else if (has && !quick) tag.append(...(r.why ? [r.why, el("wbr"), r.kind] : [el("i", { textContent: "!" })]));
+    const b = el("button", { type: "button", onclick: () => attTap(n), "aria-label": on ? n + "번 없음" : has ? attText(r) + (r.why && attSet.lamp ? " " + ATT_STEPS[r.step] : "") : n + "번" }, el("b", { textContent: n }), tag);
     b.className = on ? "q" : has && !quick ? "has" + (attSet.lamp && r.why ? " c" + (r.step + 1) : "") : "";
     if (quick) b.setAttribute("aria-pressed", String(on));
     return b;
   }));
   $("attTodo").hidden = quick || !left.length;
-  $("attTodo").textContent = `! 사유 안 적은 학생 ${left.length}명 적기`;
+  $("attTodo").textContent = `! 사유 입력할 학생 ${left.length}명`;
   $("attCancel").hidden = !quick;
   $("attFab").textContent = quick ? "저장" : "빠른 체크";
 }
@@ -931,7 +944,7 @@ function attTap(n) {
   const r = att.get(attId(attDay, n)), live = r && !r.deleted ? r : null;
   if (attQuick === null) { openAtt(attDay, n); return; }
   if (attMarked.has(n)) attMarked.delete(n);
-  else if (live && live.kind === "지각" && attTimes().indexOf(attQuick) > attTimes().indexOf(attSlots(live)[0]) + 1) toast(`${n}번은 이미 지각으로 적혀 있어요. 저장한 뒤 번호를 눌러 고쳐 주세요.`);
+  else if (live && live.why && live.kind === "지각" && attTimes().indexOf(attQuick) > attTimes().indexOf(attSlots(live)[0]) + 1) toast(`${n}번은 이미 지각으로 적혀 있어요. 저장한 뒤 번호를 눌러 고쳐 주세요.`);
   else attMarked.add(n);
   draw();
 }
@@ -940,6 +953,8 @@ const attPick = (box, list, on, pick) => $(box).replaceChildren(...list.map(([v,
 function openAtt(day, no, chain) {
   const r = att.get(attId(day, no)), was = r && !r.deleted ? r : null;
   attNow = { was, chain, r: was ? { ...was } : { day, no, kind: "결석", slots: "", why: "질병", step: 0, note: "" } };
+  attNow.seen = was && !was.why ? attSeen(was) : null;
+  if (attNow.seen) { attNow.r.kind = ""; attNow.r.slots = attNow.seen.join(","); }
   $("attNote").value = attNow.r.note; $("attMore").open = !!attNow.r.note;
   drawAttSheet();
   if (!$("attSheet").open) $("attSheet").showModal();
@@ -948,21 +963,28 @@ function openAtt(day, no, chain) {
 function drawAttSheet() {
   const { r, was, chain } = attNow, times = attTimes(), s = attSlots(r);
   $("attSheetHead").textContent = `${r.no}번` + (r.day === today() ? "" : " · " + shortDay(r.day));
+  $("attAsk").hidden = !attNow.seen;
+  if (attNow.seen) $("attAsk").textContent = `${attWhen({ kind: "결과", slots: attNow.seen.join(",") })}에 없었어요. 무엇인지와 사유를 골라 주세요.`;
   $("attStepBox").hidden = !(attSet.lamp && was && was.why);
   attPick("attStep", ATT_STEPS.map((x, i) => [i, x]), v => v === r.step, v => { r.step = v; });
   attPick("attKind", ATT_KINDS.map(x => [x, x]), v => v === r.kind, v => {
     if (v === r.kind) return;
-    r.kind = v; r.slots = v === "결석" ? "" : v === "지각" ? "0" : v === "조퇴" ? String(Math.min(5, attSet.periods)) : "1";
+    const seen = attNow.seen || [], late = seen.filter(t => t < 10), left = seen.filter(t => t > 0);
+    r.kind = v;
+    // 빠른 체크에서 기억한 때가 있으면 그때부터 골라 둠
+    r.slots = v === "결석" ? "" : v === "지각" ? String(late.length ? Math.max(...late) : 0) : v === "조퇴" ? String(left.length ? Math.min(...left) : Math.min(5, attSet.periods)) : seen.join(",") || "1";
   });
   attPick("attWhy", ATT_WHYS.map(x => [x, x]), v => v === r.why, v => { r.why = v; });
-  $("attSlotBox").hidden = r.kind === "결석";
+  $("attSlotBox").hidden = !r.kind || r.kind === "결석";
   $("attSlotAsk").textContent = r.kind === "지각" ? "언제까지 없었나요?" : r.kind === "조퇴" ? "언제부터 없나요?" : "언제 없었나요? (여러 개)";
   attPick("attSlot", times.filter(t => !(r.kind === "조퇴" && t === 0) && !(r.kind === "지각" && t === 10)).map(t => [t, attTime(t)]), v => s.includes(v), v => {
     if (r.kind !== "결과") r.slots = String(v);
     else if (!s.includes(v)) r.slots = [...s, v].sort((a, b) => a - b).join(",");
     else if (s.length > 1) r.slots = s.filter(x => x !== v).join(",");
   });
-  $("attSave").textContent = attText(r) + (chain && attLeft().length > 1 ? " 저장하고 다음" : " 저장");
+  const ready = r.kind && r.why;
+  $("attSave").disabled = !ready;
+  $("attSave").textContent = ready ? attText(r) + (chain && attLeft().length > 1 ? " 저장하고 다음" : " 저장") : r.kind ? "사유를 골라 주세요" : "무엇인지 골라 주세요";
   $("attErase").hidden = !was;
 }
 // 사유 정리 중이면 아직 안 적은 다음 학생으로
@@ -973,7 +995,6 @@ function attNextOne() {
 }
 $("attSave").onclick = () => {
   const r = { ...attNow.r, note: $("attNote").value.trim() }, was = attNow.was;
-  if (!r.why) r.step = 0;
   if (!was || JSON.stringify(was) !== JSON.stringify(r)) attWrite([[was, r]], attText(r) + " 저장했어요.");
   attNextOne();
 };
@@ -989,7 +1010,10 @@ $("attFab").onclick = () => {
   if (attQuick === null) {
     $("attWhenHead").textContent = attDay === today() ? "지금은 언제인가요?" : `${shortDay(attDay)} 언제인가요?`;
     $("attWhenList").replaceChildren(...attTimes().map(t => el("button", { type: "button", textContent: attTime(t), onclick: () => {
-      attQuick = t; attMarked = new Set(attLive().filter(r => r.day === attDay && attGone(r, t)).map(r => r.no));
+      attQuick = t; const done = attChecks(attDay), last = done.filter(x => x < t).pop();
+      // 이미 체크한 때를 다시 열면 적은 그대로. 처음이면 안 정한 학생은 바로 앞 체크에도 없었으면 아직 없다고 보고 미리 눌러 둠
+      const still = r => { const s = attSeen(r); return s.includes(t) || !done.includes(t) && (last === undefined ? s.some(x => x < t) : s.includes(last)); };
+      attMarked = new Set(attLive().filter(r => r.day === attDay && (r.why ? attGone(r, t) : still(r))).map(r => r.no));
       $("attWhen").close(); $("toast").hidden = true; draw();
     } })));
     $("attWhen").showModal(); return;
@@ -1000,7 +1024,9 @@ $("attFab").onclick = () => {
     if (now !== was) changes.push([was, now]);
   }
   attQuick = null;
-  attWrite(changes, `${attTime(t)} 빠른 체크를 저장했어요.`);
+  const old = recall("att-checks");
+  remember("att-checks", attDay + "|" + [...new Set([...attChecks(attDay), t])].sort((a, b) => a - b).join(","));
+  attWrite(changes, changes.some(([, now]) => now && !now.why) ? `${attTime(t)}에 없는 번호를 기억했어요. ! 번호를 눌러 사유를 입력하세요.` : `${attTime(t)} 빠른 체크를 저장했어요.`, () => remember("att-checks", old));
   if (!changes.length) toast("바뀐 것이 없어요.");
   draw();
 };
