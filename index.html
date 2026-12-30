@@ -110,7 +110,10 @@
   #clubSheet .pair { display: flex; gap: 8px; margin-bottom: 10px; }
   #clubSheet .pair button { flex: none; }
   #clubNote:not(:empty) { background: var(--cBtn); color: var(--cBtnText); border-radius: 12px; padding: 9px 12px; margin: 8px 0; }
-  .links { margin-top: 30px; }
+  .links { margin-top: 30px; padding-top: 4px; border-top: 1.5px solid var(--cLine); }
+  .links h2 { font-size: 15px; color: var(--head); padding: 12px 4px 6px; }
+  .links div { display: flex; flex-wrap: wrap; gap: 8px; }
+  .links button { flex: 1 1 calc(50% - 8px); padding: 8px 6px; font-size: 15px; }   /* 두 개씩 나란히. 혼자 남으면 한 줄을 채움 */
   .part { margin-top: 16px; }
   .part h2, #doneBox summary { font-size: 15px; color: var(--head); font-weight: bold; padding: 0 4px 6px; }
   .part.late h2 { color: var(--late); }
@@ -177,9 +180,7 @@
   #pushSheet .line { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 48px; margin: 0; color: inherit; }
   #pushSheet .line select { width: auto; margin: 0; }
   #pushSheet input[type=checkbox] { width: 24px; height: 24px; min-height: 0; margin: 0; padding: 0; appearance: auto; -webkit-appearance: auto; flex: none; }
-  #pushOpen { display: block; margin: 0 auto; background: transparent; color: var(--soft); text-decoration: underline; text-underline-offset: 4px; font-size: 15px; }
   .msg p { white-space: pre-line; }
-  #linkOpen, #clubOpen, #mealSwitch, #ownOpen { display: block; margin: 0 auto; background: transparent; color: var(--soft); text-decoration: underline; text-underline-offset: 4px; font-size: 15px; }
   #linkSheet ol { margin: 0; padding-left: 22px; }
   #linkSheet li { margin-bottom: 4px; }
   #linkCode { margin: 14px 0 8px; padding: 16px 8px; text-align: center; background: white; border: 2px solid var(--cLine); border-radius: 18px; font-size: clamp(20px, 6.6vw, 27px); font-weight: 700; letter-spacing: 1px; color: var(--strong); min-height: 70px; user-select: all; -webkit-user-select: all; }
@@ -235,11 +236,17 @@
   <div id="list"></div>
   <details id="doneBox"><summary id="doneHead">완료한 일</summary><div id="doneList" class="card done"></div></details>
   <div class="links">
-    <button type="button" id="ownOpen" hidden>내 버튼</button>
-    <button type="button" id="clubOpen" hidden>공유 모임</button>
-    <button type="button" id="pushOpen">알림 받기</button>
-    <button type="button" id="linkOpen">노트북 연결하기</button>
-    <button type="button" id="mealSwitch" hidden></button>
+    <h2>내 화면</h2>
+    <div>
+      <button type="button" id="ownOpen" hidden>내 버튼</button>
+      <button type="button" id="pushOpen">알림 받기</button>
+      <button type="button" id="mealSwitch" hidden></button>
+    </div>
+    <h2>함께 쓰기</h2>
+    <div>
+      <button type="button" id="clubOpen" hidden>공유 모임</button>
+      <button type="button" id="linkOpen">노트북 연결하기</button>
+    </div>
   </div>
 </main>
 
