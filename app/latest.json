@@ -1,6 +1,6 @@
 {
-    "version":  12,
-    "sha256":  "626accd1e9b9aec420d30d16ade1c5c86c6022eb887b62856aebbb44ddc6dc19",
-    "date":  "2026-12-29",
-    "note":  "메뉴의 켜고 끄기를 한 묶음으로 정리"
+    "version":  13,
+    "sha256":  "5cd4eec10edb8b14652542c2e8ab5f6def379075a0157bff93242e07635fcab4",
+    "date":  "2026-12-30",
+    "note":  "할 일마다 링크 버튼, 내가 만드는 내 버튼"
 }

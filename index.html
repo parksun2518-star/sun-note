@@ -157,6 +157,20 @@
   #mealBox { flex: 1 1 100%; background: var(--cBubble); border: 2px solid var(--cLine); border-radius: 20px; padding: 12px 16px; }
   #mealBox p { overflow-wrap: anywhere; word-break: keep-all; margin: 0 0 6px; }
   #mealBox button { min-height: 44px; background: transparent; padding: 4px 0; margin-right: 18px; text-decoration: underline; text-underline-offset: 3px; font-size: 14px; }
+  #mealBar .chip { text-decoration: none; max-width: 100%; }
+  #mealBar .chip span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .go { flex: none; width: 40px; min-height: 56px; padding: 0; display: grid; place-items: center; }
+  .go svg { width: 21px; height: 21px; fill: none; stroke: #B36B00; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  #urlList a { display: flex; align-items: center; min-height: 48px; padding: 8px 14px; margin-bottom: 8px; border-radius: 14px; background: var(--cBtn); color: var(--cBtnText); text-decoration: none; overflow-wrap: anywhere; }
+  #ePast { margin: -4px 0 14px; }
+  #ePast small { color: var(--soft); flex: 1 1 100%; }
+  #ePast button { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: block; }
+  #ownList .line { display: flex; align-items: center; gap: 4px; min-height: 48px; border-bottom: 1px solid var(--cBtn); }
+  #ownList .line span { flex: 1; overflow-wrap: anywhere; }
+  #ownList .line button { flex: none; background: transparent; padding: 8px 10px; text-decoration: underline; text-underline-offset: 3px; font-size: 14px; }
+  #ownForm h3 { font-size: 16px; margin: 16px 0 8px; }
+  #ownNote:not(:empty) { background: var(--cBtn); color: var(--cBtnText); border-radius: 12px; padding: 9px 12px; margin: 8px 0; }
+  #textBody { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 17px; margin-bottom: 14px; }
   #schoolList button { display: block; width: 100%; text-align: left; margin-bottom: 8px; }
   #schoolList small { display: block; color: var(--soft); }
   #pushSheet .line, #sayTo { font-size: 16px; }
@@ -165,7 +179,7 @@
   #pushSheet input[type=checkbox] { width: 24px; height: 24px; min-height: 0; margin: 0; padding: 0; appearance: auto; -webkit-appearance: auto; flex: none; }
   #pushOpen { display: block; margin: 0 auto; background: transparent; color: var(--soft); text-decoration: underline; text-underline-offset: 4px; font-size: 15px; }
   .msg p { white-space: pre-line; }
-  #linkOpen, #clubOpen, #mealSwitch { display: block; margin: 0 auto; background: transparent; color: var(--soft); text-decoration: underline; text-underline-offset: 4px; font-size: 15px; }
+  #linkOpen, #clubOpen, #mealSwitch, #ownOpen { display: block; margin: 0 auto; background: transparent; color: var(--soft); text-decoration: underline; text-underline-offset: 4px; font-size: 15px; }
   #linkSheet ol { margin: 0; padding-left: 22px; }
   #linkSheet li { margin-bottom: 4px; }
   #linkCode { margin: 14px 0 8px; padding: 16px 8px; text-align: center; background: white; border: 2px solid var(--cLine); border-radius: 18px; font-size: clamp(20px, 6.6vw, 27px); font-weight: 700; letter-spacing: 1px; color: var(--strong); min-height: 70px; user-select: all; -webkit-user-select: all; }
@@ -179,7 +193,7 @@
   <circle cx="50" cy="50" r="43" fill="none" stroke="#FFB400" stroke-width="10" stroke-linecap="round" stroke-dasharray="2 14.9"/>
   <circle cx="50" cy="50" r="37" fill="#FFC94D"/><ellipse cx="38.5" cy="45.5" rx="4.5" ry="5.5" fill="#5A3A1A"/><ellipse cx="61.5" cy="45.5" rx="4.5" ry="5.5" fill="#5A3A1A"/>
   <ellipse cx="28.5" cy="57" rx="6.5" ry="4" fill="#FF9A8A"/><ellipse cx="71.5" cy="57" rx="6.5" ry="4" fill="#FF9A8A"/><path d="M41 58Q50 70 59 58" fill="none" stroke="#8A3B2E" stroke-width="3"/>
-</symbol><symbol id="x" viewBox="0 0 16 16"><path d="M2 2l12 12M14 2L2 14"/></symbol></svg>
+</symbol><symbol id="chain" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></symbol><symbol id="x" viewBox="0 0 16 16"><path d="M2 2l12 12M14 2L2 14"/></symbol></svg>
 
 <section id="join" hidden>
   <svg aria-hidden="true"><use href="#sun"/></svg>
@@ -199,7 +213,7 @@
 <main id="main" hidden>
   <div id="messages"></div>
   <div id="asks"></div>
-  <div id="mealBar" hidden><button type="button" class="chip" id="mealOpen" aria-expanded="false">오늘의 급식</button><div id="mealBox" role="status" hidden></div></div>
+  <div id="mealBar" hidden><button type="button" class="chip" id="mealOpen" aria-expanded="false">오늘의 급식</button><div id="ownBar" style="display:contents"></div><div id="mealBox" role="status" hidden></div></div>
   <div id="write">
     <form id="form">
       <textarea id="title" rows="1" placeholder="할 일이나 메모" aria-label="할 일이나 메모" maxlength="2000" enterkeyhint="done" autocomplete="off"></textarea>
@@ -221,6 +235,7 @@
   <div id="list"></div>
   <details id="doneBox"><summary id="doneHead">완료한 일</summary><div id="doneList" class="card done"></div></details>
   <div class="links">
+    <button type="button" id="ownOpen" hidden>내 버튼</button>
     <button type="button" id="clubOpen" hidden>공유 모임</button>
     <button type="button" id="pushOpen">알림 받기</button>
     <button type="button" id="linkOpen">노트북 연결하기</button>
@@ -233,6 +248,8 @@
     <h2 id="sheetHead">메모 고치기</h2>
     <label>내용<input id="eTitle" maxlength="200" autocomplete="off"></label>
     <label>자세한 내용<textarea id="eNote" rows="3" maxlength="2000"></textarea></label>
+    <label>링크 넣기<input id="eLink" type="text" inputmode="url" maxlength="1500" placeholder="인터넷 주소 붙여넣기" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false"><span id="eLinkNote" role="status"></span></label>
+    <div id="ePast" class="chips" role="group" aria-label="최근에 쓴 링크" hidden></div>
     <div class="two">
       <label>날짜<input id="eDue" type="date"></label>
       <label>시간<input id="eTime" type="time"></label>
@@ -245,6 +262,30 @@
       <button class="main">저장</button>
     </div>
   </form>
+</dialog>
+<dialog id="urlSheet" aria-labelledby="urlHead">
+  <h2 id="urlHead">열 링크를 골라요</h2>
+  <div id="urlList"></div>
+  <div class="acts"><button type="button" id="urlClose">닫기</button></div>
+</dialog>
+<dialog id="textSheet" aria-labelledby="textHead">
+  <h2 id="textHead"></h2>
+  <p id="textBody"></p>
+  <div class="acts"><button type="button" id="textClose" class="main">닫기</button></div>
+</dialog>
+<dialog id="ownSheet" aria-labelledby="ownHead">
+  <h2 id="ownHead">내 버튼</h2>
+  <p style="font-size:14px;color:var(--soft)">맨 위와 노트북 비서에 나오는 나만의 버튼이에요. 6개까지 만들 수 있어요.</p>
+  <div id="ownList"></div>
+  <form id="ownForm">
+    <h3 id="ownFormHead">새 버튼</h3>
+    <label>버튼 이름<input id="ownName" maxlength="20" autocomplete="off" placeholder="예: 나이스"></label>
+    <label>누르면<select id="ownKind"><option value="link">인터넷 주소 열기</option><option value="text">글 보여 주기</option></select></label>
+    <label><span id="ownHint">인터넷 주소</span><textarea id="ownValue" rows="2" maxlength="1000" autocomplete="off" autocapitalize="none" spellcheck="false"></textarea></label>
+    <div class="acts"><button type="button" id="ownCancel" hidden>고치기 그만두기</button><button class="main">저장</button></div>
+  </form>
+  <p id="ownNote" role="status"></p>
+  <div class="acts"><button type="button" id="ownClose">닫기</button></div>
 </dialog>
 <dialog id="linkSheet" aria-labelledby="linkHead">
   <h2 id="linkHead">노트북 연결하기</h2>
@@ -386,7 +427,7 @@ async function fail(e, joining) {
   } catch { return; }
   stops.forEach(stop => stop()); stops = []; space = "";
   [...clubs.values()].forEach(dropClub);
-  $("linkSheet").close(); $("sheet").close(); $("clubSheet").close(); $("pushSheet").close(); $("saySheet").close(); remember("note-push", "");
+  $("linkSheet").close(); $("sheet").close(); $("clubSheet").close(); $("pushSheet").close(); $("saySheet").close(); $("urlSheet").close(); $("textSheet").close(); $("ownSheet").close(); own = []; ownReady = false; remember("note-push", "");
   show(false);
   say("연결이 끊겼어요. 새 코드를 넣어 주세요.");
 }
@@ -486,25 +527,121 @@ const dotOf = color => {
   }
   const i = el("i", { className: "dot" }); i.style.background = color; return i;
 };
+/* ---------- 할 일 링크 ----------
+   주소는 자세한 내용에 글로 저장. 찾는 방법은 비서.ps1 의 Get-Urls 와 같게 유지 */
+function webLink(text) {
+  try { const u = new URL(String(text).trim()); return /^https?:$/.test(u.protocol) && u.hostname && !u.username && !u.password ? u.href : ""; } catch { return ""; }
+}
+function urlsIn(text) {
+  const list = (String(text || "").match(/https?:\/\/[^\s<>"]+/gi) || []).map(m => {
+    const x = m.replace(/[.,;!?'\u2019\u201D\u300D\u300F\u2026]+$/, "");
+    return x.includes("(") ? x : x.replace(/\)+[.,]*$/, "");
+  });
+  return [...new Set(list.filter(webLink))];
+}
+// 직접 적은 주소: www.school.kr 처럼 앞이 없으면 https 를 붙임
+function fixUrl(text) {
+  let x = String(text).trim();
+  if (!x || /\s/.test(x)) return "";
+  if (!/^[a-z][a-z0-9+.-]*:/i.test(x)) { if (!/^[^/.]+(\.[^/.]+)+(\/|$|\?|:)/.test(x)) return ""; x = "https://" + x; }
+  else if (/^[^/:]+\.[^/:]+:\d+(\/|$)/.test(x)) x = "https://" + x;
+  return urlsIn(x)[0] === x ? x : webLink(x);
+}
+const urlHost = url => { try { return new URL(url).hostname.replace(/^www\./, ""); } catch { return "링크"; } };
+const noUrls = text => urlsIn(text).sort((a, b) => b.length - a.length).reduce((x, u) => x.replaceAll(u, " "), String(text || "")).replace(/[ \t]+/g, " ").replace(/ ?\n ?/g, "\n").trim();
+const taskUrls = t => urlsIn(t.title + "\n" + (t.note || ""));
+// 새 창으로 열고, 열린 곳에 이 페이지를 알려 주지 않음
+const outLink = (url, props, ...kids) => el("a", { href: webLink(url), target: "_blank", rel: "noopener noreferrer", ...props }, ...kids);
+const chain = b => { b.innerHTML = '<svg aria-hidden="true"><use href="#chain"/></svg>'; return b; };
+function goButton(t) {
+  const urls = taskUrls(t);
+  if (!urls.length) return [];
+  if (urls.length === 1) return [chain(outLink(urls[0], { className: "go", "aria-label": `${t.title} 링크 열기` }))];
+  return [chain(el("button", { type: "button", className: "go", "aria-label": `${t.title} 링크 ${urls.length}개`, onclick: () => {
+    $("urlList").replaceChildren(...urls.map(u => outLink(u, { onclick: () => $("urlSheet").close() }, u.replace(/^https?:\/\/(www\.)?/i, "").slice(0, 80))));
+    $("urlSheet").showModal();
+  } }))];
+}
+// 최근에 쓴 링크 5개: 따로 저장하지 않고 할 일(완료한 것도)에서 찾음
+function pastUrls(skip) {
+  const seen = new Set(skip), list = [];
+  for (const t of allTasks().filter(t => !t.deleted).sort((a, b) => (a.made < b.made ? 1 : -1)))
+    for (const url of taskUrls(t)) if (!seen.has(url) && list.length < 5) { seen.add(url); list.push({ url, name: noUrls(t.title) || urlHost(url) }); }
+  return list;
+}
+$("urlClose").onclick = () => $("urlSheet").close();
+$("textClose").onclick = () => $("textSheet").close();
+for (const id of ["urlSheet", "textSheet"]) $(id).onclick = e => { if (e.target === $(id)) $(id).close(); };
+
+/* ---------- 내 버튼 ---------- */
+let own = [], ownReady = false, ownEdit = null;      // 보안 규칙이 아직 없으면 보이지 않음
+const OWN_MAX = 6, ownRef = id => doc(db, "spaces", space, "buttons", id);
+const ownFail = e => { if (e.code === "permission-denied") toast("버튼을 저장하지 못했어요. 잠시 뒤에 다시 해 주세요."); else fail(e); };
+function readOwn(docs) {
+  ownReady = true;
+  own = docs.map(d => ({ ...d.data(), id: d.id })).filter(b => b.name && b.value && (b.kind === "text" || webLink(b.value))).sort((a, b) => (a.made < b.made ? -1 : 1));
+  $("ownBar").replaceChildren(...own.map(b => b.kind === "text"
+    ? el("button", { type: "button", className: "chip", onclick: () => { $("textHead").textContent = b.name; $("textBody").textContent = b.value; $("textSheet").showModal(); } }, el("span", { textContent: b.name }))
+    : outLink(b.value, { className: "chip" }, el("span", { textContent: b.name }))));
+  drawOwn(); draw();
+}
+function drawOwn() {
+  $("ownList").replaceChildren(...own.map(b => el("div", { className: "line" }, el("span", { textContent: b.name }),
+    el("button", { type: "button", textContent: "고치기", onclick: () => ownFormOf(b) }),
+    el("button", { type: "button", textContent: "지우기", onclick: () => {
+      if (!confirm(`'${b.name}' 버튼을 지울까요?`)) return;
+      deleteDoc(ownRef(b.id)).catch(ownFail);
+      if (ownEdit && ownEdit.id === b.id) ownFormOf(null);
+    } }))));
+  $("ownForm").hidden = !ownEdit && own.length >= OWN_MAX;
+}
+function ownFormOf(b) {
+  ownEdit = b;
+  $("ownNote").textContent = "";
+  $("ownFormHead").textContent = b ? `'${b.name}' 고치기` : "새 버튼";
+  $("ownName").value = b ? b.name : ""; $("ownKind").value = b ? b.kind : "link"; $("ownValue").value = b ? b.value : "";
+  $("ownCancel").hidden = !b;
+  $("ownKind").onchange(); drawOwn();
+}
+$("ownKind").onchange = () => { $("ownHint").textContent = $("ownKind").value === "text" ? "보여 줄 글" : "인터넷 주소"; };
+$("ownOpen").onclick = () => { ownFormOf(null); $("ownSheet").showModal(); document.activeElement.blur(); };
+$("ownCancel").onclick = () => ownFormOf(null);
+$("ownClose").onclick = () => $("ownSheet").close();
+$("ownSheet").onclick = e => { if (e.target === $("ownSheet")) $("ownSheet").close(); };
+$("ownForm").onsubmit = e => {
+  e.preventDefault();
+  const note = t => { $("ownNote").textContent = t; }, name = $("ownName").value.replace(/\s+/g, " ").trim(), kind = $("ownKind").value;
+  const value = kind === "text" ? $("ownValue").value.trim() : fixUrl($("ownValue").value);
+  if (!name) { note("버튼 이름을 적어 주세요."); return; }
+  if (!value) { note(kind === "text" ? "보여 줄 글을 적어 주세요." : "인터넷 주소를 다시 확인해 주세요."); return; }
+  if (value.length > 1000) { note("너무 길어서 저장할 수 없어요."); return; }
+  if (!ownEdit && own.length >= OWN_MAX) { note("버튼은 6개까지 만들 수 있어요."); return; }
+  const now = new Date(), made = ownEdit ? ownEdit.made : stamp(now).replace(/\D/g, "") + pad(now.getMilliseconds(), 3);
+  setDoc(ownRef(ownEdit ? ownEdit.id : "b" + crypto.randomUUID().replaceAll("-", "").slice(0, 20)), { name, kind, value, made }).catch(ownFail);
+  ownFormOf(null);
+  toast("버튼을 저장했어요.");
+};
+
 function rowOf(t, showDay) {
   const club = t.club && clubs.get(t.club);
   const info = [...(t.done ? [t.doneAt.slice(5, 16).replace("-", "/") + " 완료"] : [showDay && t.due ? shortDay(t.due) : "", t.time, ruleName(t.rule || "")]),
     ...(club ? [club.data.name, club.data.names[t.by] || ""] : [])].filter(Boolean).join(" · ");
-  const key = t.club + "/" + t.id, open = openRows.has(key);
+  const key = t.club + "/" + t.id, open = openRows.has(key), more = !!noUrls(t.note);   // 링크만 있으면 버튼으로 충분함
   const title = el("span", { className: open ? "t" : "t cut" }, t.title);
   const text = el("button", { type: "button", className: "text", onclick: () => {
     // 긴 글은 먼저 펼치고, 짧은 글은 바로 고치기
     if (open) openRows.delete(key);
-    else if (t.note || title.scrollHeight > title.clientHeight + 2) openRows.add(key);
+    else if (more || title.scrollHeight > title.clientHeight + 2) openRows.add(key);
     else { edit(t); return; }
     draw();
-  } }, title, ...(open && t.note ? [el("span", { className: "n", textContent: t.note })] : []), ...(!open && t.note ? [el("span", { className: "m", textContent: "… 더 보기" })] : []));
-  if (open) text.setAttribute("aria-expanded", "true"); else if (t.note) text.setAttribute("aria-expanded", "false");
+  } }, title, ...(open && t.note ? [el("span", { className: "n", textContent: t.note })] : []), ...(!open && more ? [el("span", { className: "m", textContent: "… 더 보기" })] : []));
+  if (open) text.setAttribute("aria-expanded", "true"); else if (more) text.setAttribute("aria-expanded", "false");
   if (info) { const small = el("small"); if (club) small.append(dotOf(colorOf(club))); small.append(info); text.append(small); }
   return el("div", { className: t.done ? "row done" : "row" },
     el("button", { type: "button", className: "check", role: "checkbox", "aria-checked": String(t.done), "aria-label": `${t.title} 완료`, onclick: () => toggle(t) }, el("i")),
     text,
     ...(open ? [el("button", { type: "button", className: "fix", textContent: "고치기", onclick: () => edit(t) })] : []),
+    ...goButton(t),
     ...(t.done ? [] : [el("button", { type: "button", className: "star", "aria-pressed": String(!!t.star), "aria-label": `${t.title} 중요`, textContent: t.star ? "★" : "☆", onclick: () => change(t, { star: !t.star }) })]),
     delButton(t));
 }
@@ -580,7 +717,10 @@ function draw() {
   $("cal").hidden = !isCal();
   $("clubOpen").hidden = !(features.share && clubsReady);
   const noMeal = recall("note-meal") === "off";   // 이 휴대폰에서 스스로 끈 것
-  $("mealBar").hidden = !features.meal || noMeal;
+  $("mealOpen").hidden = !features.meal || noMeal;
+  if ($("mealOpen").hidden) closeMeal();
+  $("mealBar").hidden = $("mealOpen").hidden && !own.length;
+  $("ownOpen").hidden = !ownReady;
   $("mealSwitch").hidden = !features.meal;
   $("mealSwitch").textContent = noMeal ? "오늘의 급식 켜기" : "오늘의 급식 끄기";
   if (isCal()) { $("doneBox").hidden = true; drawCal(live); return; }
@@ -608,6 +748,10 @@ function edit(t) {
   editing = t;
   $("eTitle").value = t.title; $("eDue").value = t.due; $("eTime").value = t.time; $("eRule").value = (t.rule || "").slice(0, 1);
   $("eNote").value = t.note || "";
+  $("eLink").value = $("eLinkNote").textContent = "";
+  const past = pastUrls(taskUrls(t));
+  $("ePast").hidden = !past.length;
+  $("ePast").replaceChildren(el("small", { textContent: "최근에 쓴 링크" }), ...past.map(p => el("button", { type: "button", className: "chip", title: p.url, textContent: p.name, onclick: () => { $("eLink").value = p.url; $("eLinkNote").textContent = "저장을 누르면 들어가요."; } })));
   const list = liveClubs(), mine = !t.club || t.by === space;
   $("eShareLine").hidden = !list.length;
   $("eShare").replaceChildren(el("option", { value: "", textContent: "나만" }), ...list.map(c => el("option", { value: c.id, textContent: c.data.name })));
@@ -623,6 +767,11 @@ $("editForm").onsubmit = e => {
   e.preventDefault();
   const t = editing, v = { title: $("eTitle").value.trim(), time: $("eTime").value, due: $("eDue").value, rule: $("eRule").value, note: $("eNote").value.trim() };
   if (!v.title) { $("eTitle").focus(); return; }
+  if ($("eLink").value.trim()) {
+    const url = fixUrl($("eLink").value);
+    if (!url) { $("eLinkNote").textContent = "인터넷 주소가 아닌 것 같아요."; $("eLink").focus(); return; }
+    if (!taskUrls(v).includes(url)) v.note = (url + "\n" + v.note).trim();
+  }
   if (!v.due && (v.time || v.rule)) v.due = today();
   if (v.rule === (t.rule || "").slice(0, 1) && v.due === t.due) v.rule = t.rule || "";
   else if (v.rule === "W") v.rule += new Date(v.due + "T12:00:00").getDay();
@@ -662,8 +811,8 @@ for (const id of ["due", "time"]) $(id).onclick = () => { try { $(id).showPicker
 // 첫 줄은 제목, 나머지는 자세한 내용
 function splitText(text) {
   const [first, ...rest] = text.trim().split(/\r?\n/);
-  const title = first.trim();
-  return { title: title.slice(0, 200), note: [title.slice(200), ...rest].join("\n").trim() };
+  const urls = urlsIn(first), title = noUrls(first) || (urls.length ? urlHost(urls[0]) : "");   // 주소는 제목에서 빼서 링크 버튼으로
+  return { title: title.slice(0, 200), note: [title.slice(200), ...urls, ...rest].join("\n").trim() };
 }
 // 달력에서 "31일 장보기"처럼 날짜를 직접 쓴 경우
 function readDay(title) {
@@ -1086,6 +1235,7 @@ async function open() {
     onSnapshot(query(collection(db, "spaces", space, "messages"), where("readAt", "==", null)), s => drawMessages(s.docs), e => fail(e)),
     onSnapshot(doc(db, "spaces", space), s => readSettings(s.exists() ? s.data().settings : ""), () => { }),
     onSnapshot(doc(db, "senders", space), s => { canSay = s.exists(); drawClubs(); }, () => { canSay = false; }),
+    onSnapshot(collection(db, "spaces", space, "buttons"), s => readOwn(s.docs), () => { ownReady = false; draw(); }),
     watchClubs()
   ];
   drawWhen();
