@@ -1,6 +1,6 @@
 {
-    "version":  13,
-    "sha256":  "5cd4eec10edb8b14652542c2e8ab5f6def379075a0157bff93242e07635fcab4",
+    "version":  14,
+    "sha256":  "1ae7262dbf5fd184371d5c0fb12459f7f4d558a9decd0f0cec1b316d5e42a107",
     "date":  "2026-12-30",
-    "note":  "할 일마다 링크 버튼, 내가 만드는 내 버튼"
+    "note":  "출결 탭 (휴대폰에서 적고 노트북에서 보기)"
 }

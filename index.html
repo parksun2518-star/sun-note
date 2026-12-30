@@ -185,6 +185,41 @@
   #linkSheet li { margin-bottom: 4px; }
   #linkCode { margin: 14px 0 8px; padding: 16px 8px; text-align: center; background: white; border: 2px solid var(--cLine); border-radius: 18px; font-size: clamp(20px, 6.6vw, 27px); font-weight: 700; letter-spacing: 1px; color: var(--strong); min-height: 70px; user-select: all; -webkit-user-select: all; }
   #linkNote { font-size: 14px; color: var(--soft); margin-bottom: 14px; }
+  /* 출결: 번호판은 네모칸 없이 숫자만, 표시가 있는 번호만 동그라미 */
+  #tabs { display: flex; gap: 4px; background: var(--cBtn); border-radius: 16px; padding: 4px; margin-bottom: 12px; }
+  #tabs button { flex: 1; background: transparent; border-radius: 12px; padding: 6px; }
+  #tabs button[aria-pressed=true] { background: white; color: var(--strong); font-weight: bold; }
+  #attHead { display: flex; align-items: center; gap: 2px; }
+  #attHead b { font-size: 18px; min-width: 92px; text-align: center; }
+  #attHead button { background: transparent; min-width: 44px; padding: 8px; }
+  #attHead #attSetOpen { margin-left: auto; font-size: 14px; text-decoration: underline; text-underline-offset: 3px; }
+  #attInfo { color: var(--soft); font-size: 14px; min-height: 21px; padding: 0 4px; }
+  #attInfo.on { color: var(--strong); font-weight: bold; }
+  #attGrid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); margin: 6px 0 10px; }
+  #attGrid button { background: transparent; border-radius: 12px; padding: 3px 0 0; min-height: 56px; display: flex; flex-direction: column; align-items: center; font-size: 12px; line-height: 1.3; color: var(--soft); }
+  #attGrid b { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; font-size: 17px; font-weight: 400; color: var(--cText); }
+  #attGrid .has b { background: var(--cBtn); color: var(--cBtnText); font-weight: bold; }
+  #attGrid .c1 b { background: #C93A34; color: white; }
+  #attGrid .c2 b { background: #FFC233; color: #3A2208; }
+  #attGrid .c3 b { background: #2F7D3B; color: white; }
+  #attGrid .q b { background: var(--cBtnText); color: white; font-weight: bold; }
+  #attGrid .has span i { font-style: normal; font-weight: bold; color: var(--late); }
+  #attTodo { width: 100%; margin-top: 6px; font-size: 15px; }
+  #attCancel { background: transparent; text-decoration: underline; text-underline-offset: 3px; }
+  #attFab { position: fixed; z-index: 2; right: max(16px, calc(50vw - 244px)); bottom: calc(18px + env(safe-area-inset-bottom)); min-height: 54px; padding: 0 24px; border-radius: 27px; font-size: 17px; box-shadow: 0 3px 10px rgb(60 35 10 / .28); }
+  body.att #toast { bottom: calc(84px + env(safe-area-inset-bottom)); }
+  dialog.pop { margin: auto; width: calc(100% - 28px); max-width: 420px; border-radius: 24px; padding: 18px 16px; }
+  .pick { display: grid; grid-template-columns: repeat(var(--n, 4), minmax(0, 1fr)); gap: 6px; margin: 4px 0 12px; }
+  .pick button { padding: 4px 2px; font-size: 15px; }
+  .pick button[aria-pressed=true] { background: var(--cBtnText); color: white; font-weight: bold; }
+  dialog.pop p { font-size: 14px; color: var(--soft); }
+  #attSheet details { margin-bottom: 12px; }
+  #attSheet summary { min-height: 40px; display: flex; align-items: center; cursor: pointer; font-size: 14px; color: var(--soft); text-decoration: underline; text-underline-offset: 3px; }
+  #attSheet .top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+  #attSheet .top h2 { margin: 0; }
+  #attErase { width: 100%; margin-top: 8px; background: transparent; text-decoration: underline; text-underline-offset: 3px; }
+  #attSetSheet .line { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 48px; font-size: 16px; color: inherit; margin: 0; }
+  #attSetSheet input[type=checkbox] { width: 24px; height: 24px; min-height: 0; margin: 0; padding: 0; appearance: auto; -webkit-appearance: auto; flex: none; }
   #toast { position: fixed; z-index: 3; left: 50%; transform: translateX(-50%); bottom: calc(20px + env(safe-area-inset-bottom)); display: flex; align-items: center; gap: 6px; width: max-content; max-width: calc(100% - 32px); background: #3A2208; color: white; border-radius: 16px; padding: 5px 6px 5px 18px; }
   #toast button { background: transparent; color: #FFD98A; font-weight: bold; flex: none; }
 </style>
@@ -210,10 +245,19 @@
   <button type="button" id="mode" role="switch" aria-checked="false" aria-label="달력으로 보기"><span>메모</span><i></i><span>달력</span></button>
 </header>
 <p id="status" role="status">여는 중...</p>
+<div id="tabs" role="group" aria-label="보기" hidden><button type="button" data-v="memo">메모</button><button type="button" data-v="cal">달력</button><button type="button" data-v="att">출결</button></div>
 
 <main id="main" hidden>
   <div id="messages"></div>
   <div id="asks"></div>
+  <section id="att" aria-label="출결" hidden>
+    <div id="attHead"><button type="button" id="attPrev" aria-label="전날">‹</button><b id="attName" aria-live="polite"></b><button type="button" id="attNext" aria-label="다음 날">›</button><button type="button" id="attToday" hidden>오늘</button><button type="button" id="attSetOpen">설정</button></div>
+    <p id="attInfo" role="status"></p>
+    <button type="button" id="attTodo" hidden></button>
+    <div id="attGrid"></div>
+    <button type="button" id="attCancel" hidden>체크 그만두기</button>
+    <button type="button" id="attFab" class="main">빠른 체크</button>
+  </section>
   <div id="mealBar" hidden><button type="button" class="chip" id="mealOpen" aria-expanded="false">오늘의 급식</button><div id="ownBar" style="display:contents"></div><div id="mealBox" role="status" hidden></div></div>
   <div id="write">
     <form id="form">
@@ -241,6 +285,7 @@
       <button type="button" id="ownOpen" hidden>내 버튼</button>
       <button type="button" id="pushOpen">알림 받기</button>
       <button type="button" id="mealSwitch" hidden></button>
+      <button type="button" id="attOn" hidden>출결 켜기</button>
     </div>
     <h2>함께 쓰기</h2>
     <div>
@@ -343,6 +388,34 @@
   <p id="clubNote" role="status"></p>
   <div class="acts"><button type="button" id="clubClose" class="main">닫기</button></div>
 </dialog>
+<dialog id="attWhen" class="pop" aria-labelledby="attWhenHead">
+  <h2 id="attWhenHead">지금은 언제인가요?</h2>
+  <div class="pick" style="--n:3" id="attWhenList"></div>
+  <div class="acts"><button type="button" id="attWhenClose">닫기</button></div>
+</dialog>
+<dialog id="attSheet" class="pop" aria-labelledby="attSheetHead">
+  <div class="top"><h2 id="attSheetHead"></h2><button type="button" id="attClose">닫기</button></div>
+  <div id="attStepBox"><p>서류와 나이스</p><div class="pick" style="--n:3" id="attStep"></div></div>
+  <p>무엇</p><div class="pick" id="attKind"></div>
+  <p>사유</p><div class="pick" style="--n:3" id="attWhy"></div>
+  <div id="attSlotBox"><p id="attSlotAsk"></p><div class="pick" style="--n:5" id="attSlot"></div></div>
+  <details id="attMore"><summary>더 적기</summary><input id="attNote" maxlength="60" autocomplete="off" aria-label="더 적기" placeholder="예: 10시에 옴 (이름은 적지 않기)"></details>
+  <button type="button" id="attSave" class="main" style="width:100%"></button>
+  <button type="button" id="attErase">지우기</button>
+</dialog>
+<dialog id="attSetSheet" class="pop" aria-labelledby="attSetHead">
+  <form id="attSetForm">
+    <h2 id="attSetHead">출결 설정</h2>
+    <p style="margin-bottom:12px">인터넷에는 번호만 저장돼요. 학생 이름은 적지 마세요.</p>
+    <div class="two"><label>끝 번호<input id="attCount" type="number" inputmode="numeric" min="1" max="50" required></label>
+    <label>하루 교시 수<select id="attPeriods"></select></label></div>
+    <label>없는 번호<input id="attSkip" inputmode="text" maxlength="100" autocomplete="off" placeholder="예: 13, 27"></label>
+    <label class="line">서류·나이스 신호등<input id="attLamp" type="checkbox"></label>
+    <p style="margin-bottom:12px">빨강 서류 안 받음 · 노랑 서류 받음 · 초록 나이스 완료</p>
+    <div class="acts"><button type="button" id="attSetClose">닫기</button><button class="main" id="attSetSave">저장</button></div>
+    <button type="button" id="attOff" style="width:100%;margin-top:8px;background:transparent;text-decoration:underline">출결 끄기</button>
+  </form>
+</dialog>
 <div id="toast" role="status" hidden><span id="toastText"></span><button id="undo">되돌리기</button></div>
 
 <script type="module">
@@ -434,7 +507,7 @@ async function fail(e, joining) {
   } catch { return; }
   stops.forEach(stop => stop()); stops = []; space = "";
   [...clubs.values()].forEach(dropClub);
-  $("linkSheet").close(); $("sheet").close(); $("clubSheet").close(); $("pushSheet").close(); $("saySheet").close(); $("urlSheet").close(); $("textSheet").close(); $("ownSheet").close(); own = []; ownReady = false; remember("note-push", "");
+  $("linkSheet").close(); $("sheet").close(); $("clubSheet").close(); $("pushSheet").close(); $("saySheet").close(); $("urlSheet").close(); $("textSheet").close(); $("ownSheet").close(); $("attWhen").close(); $("attSheet").close(); $("attSetSheet").close(); att.clear(); attSet = { ...ATT_SET }; attReady = attView = false; attQuick = null; own = []; ownReady = false; remember("note-push", "");
   show(false);
   say("연결이 끊겼어요. 새 코드를 넣어 주세요.");
 }
@@ -699,12 +772,13 @@ function turn(n) {
 }
 $("calPrev").onclick = () => turn(-1);
 $("calNext").onclick = () => turn(1);
-$("mode").onclick = () => {
-  calendar = !calendar;
+$("mode").onclick = () => setMode(!calendar);
+function setMode(cal) {
+  calendar = cal;
   remember("note-mode", calendar ? "cal" : "memo");
   if (calendar) { picked = today(); month = picked.slice(0, 7); }
   draw(); drawWhen();
-};
+}
 function draw() {
   const now = today(), next = after(1), d = new Date();
   const live = allTasks().filter(t => !t.deleted);
@@ -719,7 +793,7 @@ function draw() {
   const n = todo.filter(t => t.due === now).length;
   $("count").textContent = n ? `오늘 할 일이 ${n}개 있어요.` : "오늘 할 일은 없어요.";
   drawAsks();
-  $("mode").hidden = !features.calendar;
+  $("mode").hidden = !features.calendar || attSet.on;
   $("mode").setAttribute("aria-checked", String(isCal()));
   $("cal").hidden = !isCal();
   $("clubOpen").hidden = !(features.share && clubsReady);
@@ -730,6 +804,9 @@ function draw() {
   $("ownOpen").hidden = !ownReady;
   $("mealSwitch").hidden = !features.meal;
   $("mealSwitch").textContent = noMeal ? "오늘의 급식 켜기" : "오늘의 급식 끄기";
+  drawAtt();
+  if (attView) return;
+  $("list").hidden = false;
   if (isCal()) { $("doneBox").hidden = true; drawCal(live); return; }
   $("calShow").hidden = true;
   $("list").replaceChildren(...parts.map(([name, test, showDay, cls]) => {
@@ -749,6 +826,206 @@ function show(on) {
   $("join").hidden = on;
   $("main").hidden = $("head").hidden = !on;
 }
+
+/* ---------- 출결 (2.14) ----------
+   하루에 한 학생이 하나: attend/2026-12-30-07. 이름 없이 번호만. 설정은 attend/setup
+   slots: 조회 0, 교시 1~9, 종례 10. 지각은 마지막으로 없던 때, 조퇴는 처음 없던 때, 결과는 없던 때 모두. 비서.ps1 과 같게 유지 */
+const ATT_SET = { on: false, count: 30, skip: "", periods: 7, lamp: false };
+const ATT_KINDS = ["결석", "지각", "조퇴", "결과"], ATT_WHYS = ["질병", "인정", "생리 인정", "미인정", "기타"], ATT_STEPS = ["서류 안 받음", "서류 받음", "나이스 완료"];
+let att = new Map(), attSet = { ...ATT_SET }, attReady = false, attView = false, attDay = today(), attQuick = null, attMarked = new Set(), attNow = null;
+const attId = (day, no) => day + "-" + pad(no);
+const attTimes = () => [0, ...Array.from({ length: attSet.periods }, (_, i) => i + 1), 10];
+const attTime = n => n === 0 ? "조회" : n === 10 ? "종례" : n + "교시";
+const attSlots = r => r.slots.split(",").filter(Boolean).map(Number);
+function attWhen(r) {
+  const list = attSlots(r);
+  if (r.kind === "결석" || !list.length) return "";
+  if (r.kind === "지각") return list[0] ? "~" + attTime(list[0]) : "조회";
+  if (r.kind === "조퇴") return list[0] === 10 ? "종례" : attTime(list[0]) + "~";
+  const mid = list.filter(n => n > 0 && n < 10);
+  return [...(list.includes(0) ? ["조회"] : []), ...(mid.length ? [mid.join("·") + "교시"] : []), ...(list.includes(10) ? ["종례"] : [])].join("·");
+}
+const attText = r => [r.no + "번", r.kind, r.why, attWhen(r) && `(${attWhen(r)})`].filter(Boolean).join(" ");
+const attGone = (r, t) => { const s = attSlots(r); return r.kind === "결석" || (r.kind === "지각" ? t <= s[0] : r.kind === "조퇴" ? t >= s[0] : s.includes(t)); };
+const attLive = () => [...att.values()].filter(r => !r.deleted);
+const attLeft = () => attLive().filter(r => !r.why).sort((a, b) => attId(a.day, a.no) < attId(b.day, b.no) ? -1 : 1);
+// 빠른 체크 한 번을 지금 기록에 더함. 돌려주는 것: 새 기록, 또는 null(출결 없음)
+function attApply(r, day, no, t, gone) {
+  const base = r || { day, no, why: "", step: 0, note: "" }, times = attTimes(), before = times[times.indexOf(t) - 1];
+  const make = (kind, slots) => ({ ...base, kind, slots: slots.join(",") });
+  if (r && attGone(r, t) === gone) return r;
+  if (!r && !gone) return null;
+  const s = r ? attSlots(r) : [];
+  if (gone) {
+    if (!r) return t === 0 ? make("결석", []) : make("조퇴", [t]);
+    if (r.kind === "지각") return make("지각", [t]);
+    if (r.kind === "조퇴") return t === 0 ? make("결석", []) : make("조퇴", [t]);
+    if (before === Math.max(...s) && times.indexOf(t) - times.indexOf(s[0]) === s.length) return s[0] === 0 ? make("결석", []) : make("조퇴", [s[0]]);
+    return make("결과", [...s, t].sort((a, b) => a - b));
+  }
+  if (r.kind === "결석" || r.kind === "지각") return t === 0 ? null : make("지각", [before]);
+  if (r.kind === "조퇴") { const list = times.filter(x => x >= s[0] && x < t); return list.length ? make("결과", list) : null; }
+  const rest = s.filter(x => x !== t);
+  return rest.length ? make("결과", rest) : null;
+}
+const attFail = e => { if (e.code === "permission-denied") toast("출결을 저장하지 못했어요. 잠시 뒤에 다시 해 주세요."); else fail(e); };
+// changes: [전 기록, 새 기록(null 이면 지움)]
+function attWrite(changes, text) {
+  // 한 묶음으로 보내면 보안 규칙이 한 번에 검사할 수 있는 양을 넘을 수 있어서 한 명씩 보냄
+  const send = list => {
+    let told = false;
+    list.forEach(([was, now]) => {
+      const r = now || was, id = attId(r.day, r.no);
+      setDoc(doc(db, "spaces", space, "attend", id), { day: r.day, no: r.no, kind: r.kind, slots: r.slots, why: r.why, step: r.step, note: r.note, deleted: !now, updatedAt: serverTimestamp() })
+        .catch(e => { if (!told) { told = true; attFail(e); } });
+    });
+  };
+  if (!changes.length) return;
+  send(changes);
+  toast(text, () => send(changes.map(([was, now]) => [now, was])));
+}
+function readAtt(docs) {
+  attReady = true;
+  att = new Map(docs.map(d => { const x = d.data(); return [d.id, { day: x.day, no: x.no, kind: x.kind, slots: x.slots || "", why: x.why || "", step: x.step || 0, note: x.note || "", deleted: !!x.deleted }]; }));
+  draw();
+}
+function readAttSet(d) {
+  const x = d.exists() ? d.data() : {};
+  attSet = { ...ATT_SET, ...Object.fromEntries(Object.keys(ATT_SET).filter(k => typeof x[k] === typeof ATT_SET[k]).map(k => [k, x[k]])) };
+  if (!attSet.on) { attView = false; attQuick = null; }
+  draw(); drawWhen();
+}
+function drawAtt() {
+  document.body.classList.toggle("att", attView);
+  $("attOn").hidden = !attReady || attSet.on;
+  $("tabs").hidden = !attSet.on;
+  [...$("tabs").children].forEach(b => { b.hidden = b.dataset.v === "cal" && !features.calendar; b.setAttribute("aria-pressed", String(b.dataset.v === (attView ? "att" : isCal() ? "cal" : "memo"))); });
+  $("att").hidden = !attView;
+  $("write").hidden = attView;
+  if (!attView) return;
+  ["mealBar", "cal", "calShow", "list", "doneBox"].forEach(id => { $(id).hidden = true; });
+  const now = today(), quick = attQuick !== null, left = attLeft(), list = attLive().filter(r => r.day === attDay);
+  $("attName").textContent = shortDay(attDay);
+  $("attToday").hidden = attDay === now || quick;
+  $("attPrev").disabled = quick || attDay <= attFrom(); $("attNext").disabled = quick || attDay >= after(30);
+  $("attSetOpen").hidden = quick;
+  $("attInfo").className = quick ? "on" : "";
+  $("attInfo").textContent = quick ? `${attTime(attQuick)} · 없는 번호를 누르세요 (${attMarked.size}명)` : list.length ? `${list.length}명 적음` : "번호를 누르면 출결을 적어요.";
+  const skip = new Set(attSet.skip.split(",").map(Number));
+  $("attGrid").replaceChildren(...Array.from({ length: attSet.count }, (_, i) => i + 1).filter(n => !skip.has(n)).map(n => {
+    const r = att.get(attId(attDay, n)), has = r && !r.deleted, on = quick && attMarked.has(n), tag = el("span");
+    if (on) tag.append("없음");
+    else if (has && !quick) { if (!r.why) tag.append(el("i", { textContent: "! " })); tag.append(r.kind); }
+    const b = el("button", { type: "button", onclick: () => attTap(n), "aria-label": on ? n + "번 없음" : has ? attText(r) + (r.why ? attSet.lamp ? " " + ATT_STEPS[r.step] : "" : " 사유 안 적음") : n + "번" }, el("b", { textContent: n }), tag);
+    b.className = on ? "q" : has && !quick ? "has" + (attSet.lamp && r.why ? " c" + (r.step + 1) : "") : "";
+    if (quick) b.setAttribute("aria-pressed", String(on));
+    return b;
+  }));
+  $("attTodo").hidden = quick || !left.length;
+  $("attTodo").textContent = `! 사유 안 적은 학생 ${left.length}명 적기`;
+  $("attCancel").hidden = !quick;
+  $("attFab").textContent = quick ? "저장" : "빠른 체크";
+}
+const attFrom = () => after(-60);
+function attTap(n) {
+  const r = att.get(attId(attDay, n)), live = r && !r.deleted ? r : null;
+  if (attQuick === null) { openAtt(attDay, n); return; }
+  if (attMarked.has(n)) attMarked.delete(n);
+  else if (live && live.kind === "지각" && attTimes().indexOf(attQuick) > attTimes().indexOf(attSlots(live)[0]) + 1) toast(`${n}번은 이미 지각으로 적혀 있어요. 저장한 뒤 번호를 눌러 고쳐 주세요.`);
+  else attMarked.add(n);
+  draw();
+}
+// 고르는 단추 줄
+const attPick = (box, list, on, pick) => $(box).replaceChildren(...list.map(([v, name]) => el("button", { type: "button", textContent: name, "aria-pressed": String(on(v)), onclick: () => { pick(v); drawAttSheet(); } })));
+function openAtt(day, no, chain) {
+  const r = att.get(attId(day, no)), was = r && !r.deleted ? r : null;
+  attNow = { was, chain, r: was ? { ...was } : { day, no, kind: "결석", slots: "", why: "질병", step: 0, note: "" } };
+  $("attNote").value = attNow.r.note; $("attMore").open = !!attNow.r.note;
+  drawAttSheet();
+  if (!$("attSheet").open) $("attSheet").showModal();
+  $("attSheet").scrollTop = 0; document.activeElement.blur();
+}
+function drawAttSheet() {
+  const { r, was, chain } = attNow, times = attTimes(), s = attSlots(r);
+  $("attSheetHead").textContent = `${r.no}번` + (r.day === today() ? "" : " · " + shortDay(r.day));
+  $("attStepBox").hidden = !(attSet.lamp && was && was.why);
+  attPick("attStep", ATT_STEPS.map((x, i) => [i, x]), v => v === r.step, v => { r.step = v; });
+  attPick("attKind", ATT_KINDS.map(x => [x, x]), v => v === r.kind, v => {
+    if (v === r.kind) return;
+    r.kind = v; r.slots = v === "결석" ? "" : v === "지각" ? "0" : v === "조퇴" ? String(Math.min(5, attSet.periods)) : "1";
+  });
+  attPick("attWhy", ATT_WHYS.map(x => [x, x]), v => v === r.why, v => { r.why = v; });
+  $("attSlotBox").hidden = r.kind === "결석";
+  $("attSlotAsk").textContent = r.kind === "지각" ? "언제까지 없었나요?" : r.kind === "조퇴" ? "언제부터 없나요?" : "언제 없었나요? (여러 개)";
+  attPick("attSlot", times.filter(t => !(r.kind === "조퇴" && t === 0) && !(r.kind === "지각" && t === 10)).map(t => [t, attTime(t)]), v => s.includes(v), v => {
+    if (r.kind !== "결과") r.slots = String(v);
+    else if (!s.includes(v)) r.slots = [...s, v].sort((a, b) => a - b).join(",");
+    else if (s.length > 1) r.slots = s.filter(x => x !== v).join(",");
+  });
+  $("attSave").textContent = attText(r) + (chain && attLeft().length > 1 ? " 저장하고 다음" : " 저장");
+  $("attErase").hidden = !was;
+}
+// 사유 정리 중이면 아직 안 적은 다음 학생으로
+function attNextOne() {
+  const { chain, r } = attNow, me = attId(r.day, r.no), list = chain ? attLeft().filter(x => attId(x.day, x.no) !== me) : [];
+  const next = list.find(x => attId(x.day, x.no) > me) || list[0];
+  if (next) openAtt(next.day, next.no, true); else $("attSheet").close();
+}
+$("attSave").onclick = () => {
+  const r = { ...attNow.r, note: $("attNote").value.trim() }, was = attNow.was;
+  if (!r.why) r.step = 0;
+  if (!was || JSON.stringify(was) !== JSON.stringify(r)) attWrite([[was, r]], attText(r) + " 저장했어요.");
+  attNextOne();
+};
+$("attErase").onclick = () => { attWrite([[attNow.was, null]], `${attNow.r.no}번 출결을 지웠어요.`); attNextOne(); };
+$("attClose").onclick = () => $("attSheet").close();
+$("attTodo").onclick = () => { const x = attLeft()[0]; if (x) openAtt(x.day, x.no, true); };
+const attGo = day => { attDay = day; draw(); };
+const attMove = n => { const d = new Date(attDay + "T12:00:00"); do d.setDate(d.getDate() + n); while (d.getDay() % 6 === 0); attGo(dayText(d)); };
+$("attPrev").onclick = () => attMove(-1);
+$("attNext").onclick = () => attMove(1);
+$("attToday").onclick = () => attGo(today());
+$("attFab").onclick = () => {
+  if (attQuick === null) {
+    $("attWhenHead").textContent = attDay === today() ? "지금은 언제인가요?" : `${shortDay(attDay)} 언제인가요?`;
+    $("attWhenList").replaceChildren(...attTimes().map(t => el("button", { type: "button", textContent: attTime(t), onclick: () => {
+      attQuick = t; attMarked = new Set(attLive().filter(r => r.day === attDay && attGone(r, t)).map(r => r.no));
+      $("attWhen").close(); $("toast").hidden = true; draw();
+    } })));
+    $("attWhen").showModal(); return;
+  }
+  const t = attQuick, changes = [];
+  for (let n = 1; n <= attSet.count; n++) {
+    const r = att.get(attId(attDay, n)), was = r && !r.deleted ? r : null, now = attApply(was, attDay, n, t, attMarked.has(n));
+    if (now !== was) changes.push([was, now]);
+  }
+  attQuick = null;
+  attWrite(changes, `${attTime(t)} 빠른 체크를 저장했어요.`);
+  if (!changes.length) toast("바뀐 것이 없어요.");
+  draw();
+};
+$("attCancel").onclick = () => { attQuick = null; draw(); };
+$("attWhenClose").onclick = () => $("attWhen").close();
+[...$("tabs").children].forEach(b => { b.onclick = () => { attView = b.dataset.v === "att"; attQuick = null; if (attView) { attDay = today(); draw(); } else setMode(b.dataset.v === "cal"); scrollTo(0, 0); }; });
+$("attPeriods").replaceChildren(...[4, 5, 6, 7, 8, 9].map(n => el("option", { value: n, textContent: n + "교시까지" })));
+function openAttSet() {
+  $("attCount").value = attSet.count; $("attPeriods").value = attSet.periods; $("attSkip").value = attSet.skip.replaceAll(",", ", "); $("attLamp").checked = attSet.lamp;
+  $("attSetHead").textContent = attSet.on ? "출결 설정" : "출결 켜기"; $("attSetSave").textContent = attSet.on ? "저장" : "켜기"; $("attOff").hidden = !attSet.on;
+  $("attSetSheet").showModal(); document.activeElement.blur();
+}
+const saveAttSet = x => setDoc(doc(db, "spaces", space, "attend", "setup"), { ...x, updatedAt: serverTimestamp() }).catch(attFail);
+$("attOn").onclick = $("attSetOpen").onclick = openAttSet;
+$("attSetClose").onclick = () => $("attSetSheet").close();
+$("attSetForm").onsubmit = e => {
+  e.preventDefault();
+  const first = !attSet.on, count = Math.min(50, Math.max(1, Math.round(Number($("attCount").value)) || 30));
+  const skip = [...new Set(($("attSkip").value.match(/\d+/g) || []).map(Number).filter(n => n >= 1 && n <= count))].sort((a, b) => a - b).join(",");
+  saveAttSet({ on: true, count, skip, periods: Number($("attPeriods").value), lamp: $("attLamp").checked });
+  $("attSetSheet").close();
+  if (first) { attView = true; attDay = today(); scrollTo(0, 0); toast("출결을 켰어요. 노트북에도 출결 탭이 생겨요."); }
+};
+$("attOff").onclick = () => { saveAttSet({ ...attSet, on: false }); $("attSetSheet").close(); toast("출결을 껐어요. 적은 것은 지워지지 않아요."); };
+["attWhen", "attSheet", "attSetSheet"].forEach(id => { $(id).addEventListener("click", e => { if (e.target === $(id)) $(id).close(); }); });
 
 /* ---------- 고치기 창 ---------- */
 function edit(t) {
@@ -1242,6 +1519,8 @@ async function open() {
     onSnapshot(query(collection(db, "spaces", space, "messages"), where("readAt", "==", null)), s => drawMessages(s.docs), e => fail(e)),
     onSnapshot(doc(db, "spaces", space), s => readSettings(s.exists() ? s.data().settings : ""), () => { }),
     onSnapshot(doc(db, "senders", space), s => { canSay = s.exists(); drawClubs(); }, () => { canSay = false; }),
+    onSnapshot(doc(db, "spaces", space, "attend", "setup"), readAttSet, () => { }),
+    onSnapshot(query(collection(db, "spaces", space, "attend"), where("day", ">=", attFrom())), s => readAtt(s.docs), () => { attReady = false; draw(); }),
     onSnapshot(collection(db, "spaces", space, "buttons"), s => readOwn(s.docs), () => { ownReady = false; draw(); }),
     watchClubs()
   ];
