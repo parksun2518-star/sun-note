@@ -42,7 +42,12 @@
   #join h2 { font-size: 23px; margin: 14px 0 4px; }
   #join p { color: var(--soft); margin-bottom: 20px; }
   #code { text-align: center; font-size: 20px; letter-spacing: 1px; margin-bottom: 10px; }
-  #connect { width: 100%; }
+  #connect, #joinSend { width: 100%; }
+  #joinForm label { display: block; text-align: left; font-size: 14px; color: var(--soft); margin-bottom: 10px; }
+  #joinForm input { margin-top: 4px; font-size: 17px; }
+  #join .hint { font-size: 14px; margin: 12px 0 0; }
+  #joinWho { font-size: 18px; font-weight: bold; }
+  #joinWait .two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 
   .msg { position: relative; margin: 0 0 14px; padding: 13px 16px; background: var(--cBubble); border: 2px solid var(--cLine); border-radius: 20px; }
   .msg::before { content: ""; position: absolute; left: 26px; top: -9px; width: 14px; height: 14px; background: var(--cBubble); border: solid var(--cLine); border-width: 2px 0 0 2px; transform: rotate(45deg); }
@@ -234,10 +239,25 @@
 
 <section id="join" hidden>
   <svg aria-hidden="true"><use href="#sun"/></svg>
-  <h2>처음 한 번만 연결해요</h2>
-  <p>받은 연결 코드를 넣어 주세요.<br>노트북 비서의 ⋯ 메뉴에서도 만들 수 있어요.</p>
-  <input id="code" placeholder="ABCD-EFGH-JKLM" aria-label="연결 코드" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" maxlength="24">
-  <button id="connect" class="main">연결하기</button>
+  <h2 id="joinHead">처음 한 번만 연결해요</h2>
+  <div id="joinKey">
+    <p>받은 암호나 연결 코드를 넣어 주세요.</p>
+    <input id="code" placeholder="암호 또는 코드" aria-label="암호 또는 연결 코드" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="40">
+    <button id="connect" class="main">다음</button>
+    <p class="hint">이미 노트북에서 쓰고 있으면 노트북 비서의 ⋯ > '휴대폰 연결하기'에서 나온 코드를 넣어요.</p>
+  </div>
+  <form id="joinForm" hidden>
+    <p>소속과 이름을 적어 주세요.</p>
+    <label>소속<input id="joinOrg" maxlength="30" autocomplete="off" placeholder="예: 햇살초 3학년" required></label>
+    <label>이름<input id="joinName" maxlength="20" autocomplete="off" required></label>
+    <button id="joinSend" class="main">가입 신청하기</button>
+    <p class="hint">소속과 이름은 관리자가 확인할 때만 써요.</p>
+  </form>
+  <div id="joinWait" hidden>
+    <p id="joinWho"></p>
+    <p>관리자가 수락하면 저절로 연결돼요.<br>이 화면은 닫아도 괜찮아요.</p>
+    <div class="two"><button type="button" id="joinFix">고쳐 적기</button><button type="button" id="joinCancel">신청 취소</button></div>
+  </div>
 </section>
 
 <header id="head" hidden>
@@ -500,7 +520,7 @@ function readSettings(text) {
 /* ---------- 저장 ---------- */
 async function fail(e, joining) {
   if (e.code !== "permission-denied") { say(e.code ? "잠시 문제가 생겼어요. (" + e.code + ")" : e.message); return; }
-  if (joining) { say("연결할 수 없어요. 코드가 틀렸거나 이미 썼거나 기한이 지났을 수 있어요."); return; }
+  if (joining) { joinStep("key"); say("연결할 수 없어요. 코드가 틀렸거나 이미 썼거나 기한이 지났을 수 있어요."); return; }
   if (!space) return;   // 이미 끊긴 뒤에 늦게 온 것
   // 관리 페이지에서 연결을 끊었는지 확인
   try {
@@ -510,8 +530,9 @@ async function fail(e, joining) {
   stops.forEach(stop => stop()); stops = []; space = "";
   [...clubs.values()].forEach(dropClub);
   $("linkSheet").close(); $("sheet").close(); $("clubSheet").close(); $("pushSheet").close(); $("saySheet").close(); $("urlSheet").close(); $("textSheet").close(); $("ownSheet").close(); $("attWhen").close(); $("attSheet").close(); $("attSetSheet").close(); att.clear(); attSet = { ...ATT_SET }; attReady = attView = false; attQuick = null; own = []; ownReady = false; remember("note-push", "");
+  joinStep("key");
   show(false);
-  say("연결이 끊겼어요. 새 코드를 넣어 주세요.");
+  say("연결이 끊겼어요. 암호나 새 코드를 넣어 주세요.");
 }
 // 메모가 있는 곳: 내 메모이거나 공유 모임의 일정
 const taskRef = t => t.club ? doc(db, "clubs", t.club, "events", t.id) : doc(db, "spaces", space, "tasks", t.id);
@@ -1532,10 +1553,76 @@ $("linkNew").onclick = makeCode;
 $("linkClose").onclick = () => $("linkSheet").close();
 $("linkSheet").onclick = e => { if (e.target === $("linkSheet")) $("linkSheet").close(); };
 
+/* ---------- 가입 신청 ----------
+   공통 암호가 맞으면 joins/{이 휴대폰} 에 소속과 이름을 적고 기다림. 관리자가 수락하면 devices 에 이 휴대폰이 생겨서 저절로 연결됨.
+   암호가 맞는지는 보안 규칙이 확인함. 암호를 이 파일에 적지 않기 (누구나 볼 수 있음) */
+let joinStops = [], joinMine = null;
+const joinRef = () => doc(db, "joins", auth.currentUser.uid);
+const joinStop = () => { joinStops.forEach(f => f()); joinStops = []; };
+function joinStep(step) {
+  if (step !== "wait") joinStop();
+  $("joinKey").hidden = step !== "key"; $("joinForm").hidden = step !== "form"; $("joinWait").hidden = step !== "wait";
+  $("joinHead").textContent = step === "form" ? "반가워요!" : step === "wait" ? "신청했어요" : "처음 한 번만 연결해요";
+  if (step === "form") { $("joinOrg").value = joinMine.org; $("joinName").value = joinMine.name; }
+  if (step === "wait") $("joinWho").textContent = joinMine.org + " · " + joinMine.name;
+}
+function joinWatch() {
+  joinStop();
+  joinStep("wait");
+  const device = doc(db, "devices", auth.currentUser.uid), bad = () => say("인터넷이 연결되면 다시 열어 주세요.");
+  const inside = async () => { joinStop(); await open(); if (space) toast("수락됐어요! 이제 메모를 쓸 수 있어요."); };
+  joinStops = [
+    onSnapshot(device, s => { if (s.exists() && joinStops.length) inside().catch(e => fail(e)); }, bad),
+    onSnapshot(joinRef(), async s => {
+      if (s.exists() || !joinStops.length) return;
+      // 수락하면 신청도 함께 지워지므로, 연결되었는지 먼저 봄
+      try { if ((await getDoc(device)).exists() || !joinStops.length) return; } catch { return; }
+      joinMine = null; joinStep("key"); say("신청이 수락되지 않았어요. 관리자에게 물어본 뒤 다시 해 주세요.");
+    }, bad)
+  ];
+}
+// 앞서 신청한 것이 있으면 이어서 보여 줌
+async function joinLook() {
+  joinMine = null;
+  try { const s = await getDoc(joinRef()); if (s.exists()) joinMine = s.data(); } catch { }
+  if (joinMine && joinMine.name) joinWatch(); else joinStep(joinMine ? "form" : "key");
+}
+async function joinSave(x) {
+  if (!navigator.onLine) throw new Error("인터넷이 연결되면 다시 해 주세요.");
+  const data = { pass: x.pass, org: x.org, name: x.name };
+  await Promise.race([setDoc(joinRef(), { ...data, createdAt: serverTimestamp() }),
+    new Promise((_, no) => setTimeout(() => no(new Error("인터넷이 잘 안 되는 것 같아요. 잠시 뒤에 다시 해 주세요.")), 12000))]);
+  joinMine = data;
+}
+async function joinTry(pass) {
+  say("확인하는 중...");
+  try { await joinSave({ pass, org: "", name: "" }); }
+  catch (e) { say(e.code === "permission-denied" ? "암호나 코드가 맞지 않아요. 다시 확인해 주세요." : e.code ? "잠시 문제가 생겼어요. (" + e.code + ")" : e.message); return; }
+  $("code").value = ""; say(""); joinStep("form");
+}
+$("joinForm").onsubmit = async e => {
+  e.preventDefault();
+  const org = $("joinOrg").value.trim(), name = $("joinName").value.trim();
+  if (!org || !name) { say("소속과 이름을 모두 적어 주세요."); return; }
+  $("joinSend").disabled = true;
+  try { await joinSave({ ...joinMine, org, name }); say(""); joinWatch(); }
+  catch (e) {
+    if (e.code === "permission-denied") { joinStep("key"); say("암호가 바뀌었어요. 새 암호를 넣어 주세요."); }
+    else say(e.code ? "잠시 문제가 생겼어요. (" + e.code + ")" : e.message);
+  }
+  $("joinSend").disabled = false;
+};
+$("joinFix").onclick = () => joinStep("form");
+$("joinCancel").onclick = async () => {
+  joinStep("key"); joinMine = null;
+  try { await deleteDoc(joinRef()); say("신청을 취소했어요."); } catch { say("취소하지 못했어요. 잠시 뒤에 다시 해 주세요."); }
+};
+
 /* ---------- 연결 ---------- */
 async function open() {
   const device = await getDoc(doc(db, "devices", auth.currentUser.uid));
-  if (!device.exists()) { show(false); say(""); return; }
+  if (!device.exists()) { show(false); say(""); await joinLook(); return; }
+  joinStop();
   space = device.data().space;
   draw();
   show(true);
@@ -1565,8 +1652,10 @@ document.addEventListener("visibilitychange", async () => {
 $("connect").onclick = async () => {
   $("connect").disabled = true;
   try {
-    const plain = $("code").value.toUpperCase().replace(/[^A-Z0-9]/g, "");
-    if (plain.length !== 12) throw new Error("코드 12자리를 다시 확인해 주세요.");
+    const typed = $("code").value.normalize("NFC").replace(/\s/g, ""), plain = typed.toUpperCase().replaceAll("-", "");
+    if (!typed) throw new Error("암호나 코드를 넣어 주세요.");
+    // 영어와 숫자 12자리는 코드, 나머지는 공통 암호
+    if (!/^[A-Z0-9]{12}$/.test(plain)) { await joinTry(typed); $("connect").disabled = false; return; }
     const code = plain.match(/.{4}/g).join("-");
     say("연결하는 중...");
     const uid = auth.currentUser.uid;
@@ -1577,6 +1666,7 @@ $("connect").onclick = async () => {
     batch.set(doc(db, "devices", uid), { space: invite.data().space, code, name: "휴대폰", createdAt: serverTimestamp() });
     batch.update(inviteRef, { usedBy: uid });
     await batch.commit();
+    deleteDoc(joinRef()).catch(() => { });   // 신청하다가 코드로 들어온 사람
     $("code").value = "";
     await open();
   } catch (e) { fail(e, true); }

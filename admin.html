@@ -73,6 +73,12 @@
   .person .name { font-weight: bold; overflow-wrap: anywhere; }
   .person .acts { grid-column: 2; margin-top: 4px; gap: 6px; }
   .person button, .person summary { padding: 6px 10px; font-size: 14px; }
+  #reqs h2 .tag:empty { display: none; }
+  .req { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; padding: 12px 0; border-top: 1px solid var(--line); }
+  .req small, .req .acts { grid-column: 1 / -1; overflow-wrap: anywhere; }
+  .req input, .req select { width: 100%; min-width: 0; margin: 0; }
+  #reqSame { width: 100%; margin: 8px 0; }
+  #tabs .num { position: absolute; top: 3px; left: calc(50% + 8px); min-width: 19px; padding: 0 5px; border-radius: 10px; background: #C93A34; color: white; font-size: 12px; line-height: 19px; font-weight: bold; text-align: center; }
   .tag { background: var(--wash); color: var(--deep); border-radius: 8px; padding: 2px 8px; font-size: 12px; font-weight: normal; }
   .more[open] { flex-basis: 100%; }
   .more summary { display: inline-block; list-style: none; background: transparent; border-color: #C6D1E7; }
@@ -187,6 +193,13 @@
 
 <main id="main" hidden>
   <div>
+    <section id="reqs" data-tab="people" hidden>
+      <h2>가입 신청 <span id="reqCount" class="tag"></span></h2>
+      <p id="reqInfo" class="note"></p>
+      <select id="reqSame" aria-label="모두 같은 그룹으로" hidden></select>
+      <div id="reqRows"></div>
+      <div class="acts" style="margin-top:10px"><button id="reqAll" class="main" type="button" hidden></button><button id="reqKey" class="plain" type="button"></button></div>
+    </section>
     <section data-tab="people set update">
       <h2>그룹</h2>
       <div id="groups"></div>
@@ -213,7 +226,8 @@
       <h2>프로그램 업데이트</h2>
       <p id="upInfo"></p>
       <p id="upSent" class="note"></p>
-      <div class="acts" style="margin-top:10px"><button id="upAll" class="main" type="button">이 그룹에 보내기</button></div>
+      <div class="acts" style="margin-top:10px"><button id="upAll" class="main" type="button">이 그룹에 보내기</button><button id="upEvery" type="button"></button></div>
+      <p id="upLeft" class="note" style="margin-top:8px"></p>
     </section>
     <section id="clubs" data-tab="club" hidden>
       <h2>공유 모임</h2>
@@ -255,7 +269,7 @@
   </div>
 </main>
 <nav id="tabs" aria-label="관리 메뉴" hidden>
-  <button type="button" data-go="people"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.500"/><path d="M2.500 20c0-4 3-6 6.500-6s6.500 2 6.500 6M16 5a3.500 3.500 0 0 1 0 6.500M18 14.500c2.300.7 3.500 2.700 3.500 5.500"/></svg>사람</button>
+  <button type="button" data-go="people"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.500"/><path d="M2.500 20c0-4 3-6 6.500-6s6.500 2 6.500 6M16 5a3.500 3.500 0 0 1 0 6.500M18 14.500c2.300.7 3.500 2.700 3.500 5.500"/></svg>사람<span id="reqNum" class="num" hidden></span></button>
   <button type="button" data-go="set"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.500"/><circle cx="8" cy="17" r="2.500"/></svg>설정</button>
   <button type="button" data-go="club"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.500" y="5" width="17" height="15" rx="3"/><path d="M3.500 10h17M8 3v4M16 3v4"/></svg>모임</button>
   <button type="button" data-go="update"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7.500 10.500 12 15l4.500-4.500M5 20h14"/></svg>업데이트</button>
@@ -280,7 +294,7 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged }
   from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { getFirestore, collection, doc, setDoc, addDoc, updateDoc, deleteDoc, getDocs, writeBatch, query, arrayUnion, arrayRemove, deleteField, where, orderBy, limit, Timestamp, serverTimestamp }
+import { getFirestore, collection, doc, setDoc, addDoc, updateDoc, deleteDoc, getDocs, onSnapshot, writeBatch, query, arrayUnion, arrayRemove, deleteField, where, orderBy, limit, Timestamp, serverTimestamp }
   from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 const app = initializeApp({
@@ -596,9 +610,13 @@ function drawUpdate() {
   if ($("update").hidden) return;
   $("noUpdate").hidden = true;
   const left = now.members.filter(needs).length, all = now.members.length;
+  const rest = groups.map(g => [g.name, g.members.filter(needs).length]).filter(x => x[1]), sum = rest.reduce((n, x) => n + x[1], 0);
   $("upInfo").textContent = [`새 버전 ${ver(latest.version)}`, latest.date, latest.note].filter(Boolean).join(" · ");
-  $("upSent").textContent = !all ? "이 그룹에는 아직 아무도 없어요." : left ? `${all}명 중 ${all - left}명에게 보냈어요.` : "이 그룹 모두에게 보냈어요. 비서를 다음에 켤 때 바뀌어요.";
+  $("upSent").textContent = !all ? "이 그룹에는 아직 아무도 없어요." : left ? `이 그룹 ${all}명 중 ${all - left}명에게 보냈어요.` : "이 그룹 모두에게 보냈어요. 비서를 다음에 켤 때 바뀌어요.";
   $("upAll").hidden = !left;
+  $("upEvery").hidden = !sum;
+  $("upEvery").textContent = `모든 그룹에 보내기 (${sum}명)`;
+  $("upLeft").textContent = sum ? "아직 안 보낸 그룹: " + rest.map(x => `${x[0]} ${x[1]}명`).join(", ") : groups.some(g => g.members.length) ? "모든 그룹에 보냈어요." : "";
 }
 async function sendUpdate(m) {
   const who = m ? [m] : now.members.filter(needs);
@@ -616,6 +634,29 @@ async function sendUpdate(m) {
   say(`버전 ${verTo(latest.version)} 보냈어요.`);
 }
 $("upAll").onclick = () => run(() => sendUpdate());
+// 모든 그룹에서 아직 안 받은 사람에게만. 그룹마다 따로 저장하므로 중간에 끊겨도 다시 누르면 남은 사람에게만 감
+async function sendEvery() {
+  const seen = latest && latest.sha256;
+  await readLatest();
+  if (!latest || latest.sha256 !== seen) throw new Error("새 버전 정보가 바뀌었어요. 다시 확인하고 눌러 주세요.");
+  const list = groups.map(g => [g, g.members.filter(needs).length]).filter(x => x[1]), sum = list.reduce((n, x) => n + x[1], 0);
+  if (!sum) return;
+  if (!(await sure(`버전 ${verTo(latest.version)} 모든 그룹에 보낼까요?`, `받는 사람: ${sum}명 (${list.map(x => `${x[0].name} ${x[1]}명`).join(", ")})\n비서가 새 버전을 받아 두고, 다음에 켤 때 바뀌어요. 보낸 뒤에는 취소할 수 없어요. 내 노트북에서 먼저 확인했는지 봐 주세요.`, "모두 보내기"))) return;
+  let sent = 0;
+  try {
+    for (const [old] of list) {
+      const g = copy(old), who = g.members.filter(needs);
+      who.forEach(m => { m.update = { version: latest.version, sha256: latest.sha256 }; });
+      await store(g, who);
+      sent += who.length;
+    }
+  } catch (e) {
+    if (!sent) throw e;
+    throw new Error(`${sum}명 중 ${sent}명에게만 보냈어요. 버튼을 다시 누르면 남은 사람에게만 보내요.`);
+  } finally { drawPeople(); }
+  say(`${sent}명에게 버전 ${verTo(latest.version)} 보냈어요.`);
+}
+$("upEvery").onclick = () => run(sendEvery);
 
 // 코드와 복사 버튼
 const codeBox = code => el("div", {}, el("span", { className: "code", textContent: code }), btn("복사", async () => {
@@ -659,7 +700,7 @@ function drawPeople() {
   now.members.forEach(m => {
     const mine = devices.filter(d => d.space === m.space);
     const info = el("div", {}, el("div", { className: "name" }, m.name + " ", ...(m.over ? [el("span", { className: "tag", textContent: "따로 설정함" })] : []), ...(senders && senders.has(m.space) ? [el("span", { className: "tag", textContent: "메시지 허용" })] : [])),
-      el("small", { textContent: mine.length ? "연결됨: " + mine.map(d => d.name).join(", ") : "연결된 기기가 없어요" }), ...(m.update ? [el("small", { style: "display:block", textContent: `버전 ${ver(m.update.version)} 보냄` })] : []));
+      ...(m.org ? [el("small", { style: "display:block", textContent: m.org })] : []), el("small", { textContent: mine.length ? "연결됨: " + mine.map(d => d.name).join(", ") : "연결된 기기가 없어요" }), ...(m.update ? [el("small", { style: "display:block", textContent: `버전 ${ver(m.update.version)} 보냄` })] : []));
     if (codes[m.space]) info.append(codeBox(codes[m.space]), el("small", { textContent: "3일 안에 한 번만 쓸 수 있어요. 기기마다 하나씩 필요해요." }));
     $("list").append(el("div", { className: "person" }, el("span", { className: "face", ariaHidden: "true", textContent: Array.from(m.name)[0] }), info,
       el("div", { className: "acts" },
@@ -794,6 +835,103 @@ async function removePerson(m) {
   await loadClubs();
   say(`${m.name}을(를) 뺐어요.`);
 }
+/* ---------- 가입 신청 ----------
+   joins/{기기} = pass, org, name. 수락하면 사람과 기기를 한꺼번에 만들고 신청은 지움. 공통 암호는 joinkey/now 에만 있고 이 파일에는 적지 않기 */
+let reqs = null, joinPass = "", reqStop = null;
+const reqRows = new Map();   // 다시 그려도 고르던 그룹과 고친 이름이 남게
+function fillGroups(box, first) {
+  const was = box.value;
+  box.replaceChildren(el("option", { value: "", textContent: first }), ...groups.map(g => el("option", { value: g.id, textContent: g.name })));
+  box.value = groups.some(g => g.id === was) ? was : "";
+}
+function reqRow(r) {
+  if (reqRows.has(r.uid)) return reqRows.get(r.uid);
+  const row = { name: el("input", { value: r.name, maxLength: 30, ariaLabel: "이름" }), group: el("select", { ariaLabel: r.name + "의 그룹" }), info: el("small", {}) };
+  row.group.onchange = drawReqs;
+  row.line = el("div", { className: "req" }, row.info, row.name, row.group, el("div", { className: "acts" }, btn("수락", () => acceptReqs([r.uid])), btn("거절", () => refuse(r.uid), "plain bad")));
+  reqRows.set(r.uid, row);
+  fillGroups(row.group, "그룹 고르기");
+  const same = groups.find(g => g.name === r.org);
+  if (same) row.group.value = same.id;
+  return row;
+}
+function drawReqs() {
+  $("reqs").hidden = !reqs;
+  const list = reqs || [];
+  [...reqRows.keys()].filter(uid => !list.some(r => r.uid === uid)).forEach(uid => reqRows.delete(uid));
+  $("reqCount").textContent = list.length ? list.length + "명" : "";
+  $("reqNum").textContent = list.length; $("reqNum").hidden = !list.length;
+  $("reqInfo").textContent = list.length ? "그룹을 고르고 수락하면 그 사람의 휴대폰이 바로 연결돼요. 이름은 고쳐도 돼요."
+    : joinPass ? "기다리는 사람이 없어요. 새 사람에게 태양메모 주소와 공통 암호를 알려 주면 여기에 신청이 나와요." : "공통 암호를 정하면 코드가 없는 사람도 가입을 신청할 수 있어요.";
+  $("reqKey").textContent = joinPass ? "공통 암호 보기 / 바꾸기" : "공통 암호 정하기";
+  const lines = list.map(r => { const row = reqRow(r); fillGroups(row.group, "그룹 고르기"); row.info.textContent = "소속: " + r.org; return row.line; });
+  if (lines.length !== $("reqRows").children.length || lines.some((x, i) => x !== $("reqRows").children[i])) $("reqRows").replaceChildren(...lines);
+  $("reqSame").hidden = list.length < 2;
+  fillGroups($("reqSame"), "모두 같은 그룹으로 고르기");
+  const ready = list.filter(r => reqRow(r).group.value).length;
+  $("reqAll").hidden = list.length < 2;
+  $("reqAll").disabled = !ready;
+  $("reqAll").textContent = ready ? `그룹을 고른 ${ready}명 모두 수락` : "그룹을 먼저 골라 주세요";
+}
+async function acceptReqs(uids) {
+  const found = await getDocs(collection(db, "devices")), linked = new Set(found.docs.map(d => d.id));
+  const next = new Map(), added = [], batch = writeBatch(db);
+  for (const r of (reqs || []).filter(x => uids.includes(x.uid)).slice(0, 100)) {
+    if (linked.has(r.uid)) { batch.delete(doc(db, "joins", r.uid)); continue; }   // 그사이 코드로 연결한 사람
+    const row = reqRow(r), name = row.name.value.trim(), id = row.group.value, old = groups.find(g => g.id === id);
+    if (!name) throw new Error("이름이 빈 사람이 있어요.");
+    if (!old) throw new Error(`${name}의 그룹을 먼저 골라 주세요.`);
+    if (!next.has(id)) next.set(id, copy(old));
+    const g = next.get(id);
+    if (g.members.some(m => m.name === name)) throw new Error(`'${g.name}' 그룹에 '${name}'이(가) 이미 있어요. 구별되게 이름을 고친 뒤 수락해 주세요.`);
+    const m = { space: "p" + newId(), name, org: r.org, over: null };
+    g.members.push(m); added.push({ uid: r.uid, space: m.space, name: "휴대폰" });
+    batch.set(doc(db, "spaces", m.space), packPerson(g, m));
+    batch.set(doc(db, "devices", r.uid), { space: m.space, code: "join", name: "휴대폰", createdAt: serverTimestamp() });
+    batch.delete(doc(db, "joins", r.uid));
+  }
+  next.forEach(g => batch.set(doc(db, "spaces", g.id), packGroup(g)));
+  await batch.commit();
+  groups = groups.map(g => next.get(g.id) || g);
+  reqs = reqs && reqs.filter(r => !uids.includes(r.uid));
+  if (now) now = groups.find(g => g.id === now.id) || now;
+  devices = found.docs.map(x => ({ uid: x.id, space: x.data().space, name: x.data().name || "이름 없음" })).concat(added);
+  drawGroups(); if (now) drawPeople(); drawOthers(); drawReqs();
+  say(added.length ? `${added.length}명을 수락했어요. 그 휴대폰은 바로 연결돼요.` : "이미 연결된 사람이라 신청만 정리했어요.");
+}
+async function refuse(uid) {
+  const r = reqs.find(x => x.uid === uid);
+  if (!r || !(await sure(`${r.name}의 신청을 거절할까요?`, "신청이 지워져요. 암호를 알면 다시 신청할 수 있어요.", "거절"))) return;
+  await deleteDoc(doc(db, "joins", uid));
+  reqs = reqs && reqs.filter(x => x.uid !== uid); drawReqs();
+  say("신청을 거절했어요.");
+}
+async function setKey() {
+  const typed = await ask("공통 암호", joinPass, "코드가 없는 사람이 가입을 신청할 때 넣는 암호예요. 띄어쓰기는 상관없어요. 바꾸면 예전 암호로는 신청할 수 없어요.");
+  const pass = typed.normalize("NFC").replace(/\s/g, "");
+  if (!pass || pass === joinPass) return;
+  if (pass.length < 6) throw new Error("암호는 6글자 이상으로 정해 주세요.");
+  if (/^[A-Z0-9]{12}$/i.test(pass.replaceAll("-", ""))) throw new Error("영어와 숫자 12글자는 연결 코드와 헷갈려요. 다른 암호로 정해 주세요.");
+  await setDoc(doc(db, "joinkey", "now"), { pass, updatedAt: serverTimestamp() });
+  joinPass = pass;
+  drawReqs();
+  say("공통 암호를 저장했어요.");
+}
+function closeReqs() { if (reqStop) reqStop(); reqStop = null; reqs = null; joinPass = ""; drawReqs(); }
+// 새 보안 규칙을 게시하기 전에는 읽을 수 없으므로 이 칸이 저절로 숨음
+async function watchReqs() {
+  closeReqs();
+  try { (await getDocs(collection(db, "joinkey"))).docs.forEach(d => { if (d.id === "now") joinPass = d.data().pass || ""; }); } catch { return; }
+  reqStop = onSnapshot(collection(db, "joins"), s => {
+    // 암호만 넣고 아직 이름을 안 적은 사람은 빼고 보여 줌
+    reqs = s.docs.map(d => ({ uid: d.id, org: d.data().org, name: d.data().name })).filter(r => r.name);
+    drawReqs();
+  }, () => { reqs = null; drawReqs(); });
+}
+$("reqAll").onclick = () => run(() => acceptReqs(reqs.filter(r => reqRow(r).group.value).map(r => r.uid)));
+$("reqSame").onchange = () => { const id = $("reqSame").value; if (id) reqs.forEach(r => { reqRow(r).group.value = id; }); $("reqSame").value = ""; drawReqs(); };
+$("reqKey").onclick = () => run(setKey);
+
 /* ---------- 공유 모임: 조정만 함. 일정 내용은 읽어도 화면에 보이지 않음 ---------- */
 async function loadClubs() {
   try {
@@ -1085,6 +1223,7 @@ onAuthStateChanged(auth, user => run(async () => {
   $("hello").hidden = !!user;
   $("logout").hidden = !user;
   $("main").hidden = $("tabs").hidden = true;
+  closeReqs();
   if (!user) { form = null; now = null; say("로그인해 주세요."); return; }
   say("불러오는 중...");
   const [d, s] = await Promise.all([getDocs(collection(db, "devices")), getDocs(collection(db, "spaces")), loadSenders()]);
@@ -1097,6 +1236,7 @@ onAuthStateChanged(auth, user => run(async () => {
   openGroup(groups[0] && groups[0].id);
   $("main").hidden = $("tabs").hidden = false;
   await loadClubs();
+  await watchReqs();
   say("관리자로 로그인했어요.");
   await readLatest();
   if (now && latest) drawPeople();
