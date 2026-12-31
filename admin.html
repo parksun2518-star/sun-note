@@ -198,7 +198,7 @@
       <p id="reqInfo" class="note"></p>
       <select id="reqSame" aria-label="모두 같은 그룹으로" hidden></select>
       <div id="reqRows"></div>
-      <div class="acts" style="margin-top:10px"><button id="reqAll" class="main" type="button" hidden></button><button id="reqKey" class="plain" type="button"></button></div>
+      <div class="acts" style="margin-top:10px"><button id="reqAll" class="main" type="button" hidden></button><button id="reqKey" class="plain" type="button"></button><button id="reqPush" class="plain" type="button"></button></div>
     </section>
     <section data-tab="people set update">
       <h2>그룹</h2>
@@ -863,7 +863,7 @@ function drawReqs() {
   $("reqNum").textContent = list.length; $("reqNum").hidden = !list.length;
   $("reqInfo").textContent = list.length ? "그룹을 고르고 수락하면 그 사람의 휴대폰이 바로 연결돼요. 이름은 고쳐도 돼요."
     : joinPass ? "기다리는 사람이 없어요. 새 사람에게 태양메모 주소와 공통 암호를 알려 주면 여기에 신청이 나와요." : "공통 암호를 정하면 코드가 없는 사람도 가입을 신청할 수 있어요.";
-  $("reqKey").textContent = joinPass ? "공통 암호 보기 / 바꾸기" : "공통 암호 정하기";
+  $("reqKey").textContent = joinPass ? "암호 보기 / 바꾸기" : "공통 암호 정하기";
   const lines = list.map(r => { const row = reqRow(r); fillGroups(row.group, "그룹 고르기"); row.info.textContent = "소속: " + r.org; return row.line; });
   if (lines.length !== $("reqRows").children.length || lines.some((x, i) => x !== $("reqRows").children[i])) $("reqRows").replaceChildren(...lines);
   $("reqSame").hidden = list.length < 2;
@@ -917,11 +917,53 @@ async function setKey() {
   drawReqs();
   say("공통 암호를 저장했어요.");
 }
+/* 신청 알림: 이 기기의 알림 주소를 joinkey/push-{기기} 에 둠(관리자만 읽고 씀). 보내는 것은 Apps Script 의 sendJoins, 화면에 띄우는 것은 sw.js */
+const VAPID = "BF9LLXvb_dNSjtSir6FyhS2bmVyqWgXkLZ6nHDWktHq9PMdn6sPgYUFoeU397RcHK6LThOp-9NNwLKLmIurdSIY";   // 공개 키
+let pushNow = null;   // 켜져 있으면 { id, token }
+const pushSaved = x => { try { if (x === undefined) return JSON.parse(localStorage.getItem("adm-push")); if (x) localStorage.setItem("adm-push", JSON.stringify(x)); else localStorage.removeItem("adm-push"); } catch { } return null; };
+function drawPush() { $("reqPush").textContent = pushNow ? "신청 알림 끄기" : "신청 알림 받기"; }
+async function pushToken() {
+  const { getMessaging, getToken, isSupported } = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging.js");
+  if (!(await isSupported())) throw new Error("이 기기에서는 알림을 쓸 수 없어요.");
+  await navigator.serviceWorker.register("sw.js");
+  return getToken(getMessaging(app), { vapidKey: VAPID, serviceWorkerRegistration: await navigator.serviceWorker.ready });
+}
+async function savePush(id) {
+  const next = { id, token: await pushToken() };
+  await setDoc(doc(db, "joinkey", id), { token: next.token, at: serverTimestamp() });
+  pushNow = next; pushSaved(next); drawPush();
+}
+async function dropPush() {
+  if (pushNow) await deleteDoc(doc(db, "joinkey", pushNow.id));
+  pushNow = null; pushSaved(null); drawPush();
+}
+async function togglePush() {
+  if (pushNow) { await dropPush(); say("신청 알림을 껐어요."); return; }
+  if (/iPhone|iPad/.test(navigator.userAgent) && !navigator.standalone) throw new Error("홈 화면에 추가한 '메모 관리' 아이콘으로 열어야 알림을 켤 수 있어요.");
+  if (!("Notification" in window) || !("serviceWorker" in navigator)) throw new Error("이 기기에서는 알림을 쓸 수 없어요. 아이폰은 iOS 16.4부터 돼요.");
+  if (await Notification.requestPermission() !== "granted") throw new Error("알림이 허용되지 않았어요. 휴대폰 설정의 알림에서 '메모 관리'를 켜 주세요.");   // 누른 바로 그때 물어봐야 함
+  say("알림을 켜고 있어요.");
+  await savePush("push-" + newId());
+  say("켰어요. 가입 신청이 오면 5분 안에 이 기기로 알려 드려요.");
+}
+// 알림 주소는 가끔 바뀌므로 열 때마다 확인. 서버에서 지워졌으면 꺼진 것으로 봄
+async function checkPush(ids) {
+  const old = pushSaved();
+  pushNow = old && ids.includes(old.id) && "Notification" in window && Notification.permission === "granted" ? old : null;
+  drawPush();
+  if (pushNow) try { if (await pushToken() !== old.token) await savePush(old.id); } catch { }
+}
+function toReqs() { go("people"); if (!$("reqs").hidden) $("reqs").scrollIntoView({ block: "start" }); }
+if ("serviceWorker" in navigator) navigator.serviceWorker.addEventListener("message", e => { if (e.data === "join") toReqs(); });
 function closeReqs() { if (reqStop) reqStop(); reqStop = null; reqs = null; joinPass = ""; drawReqs(); }
 // 새 보안 규칙을 게시하기 전에는 읽을 수 없으므로 이 칸이 저절로 숨음
 async function watchReqs() {
   closeReqs();
-  try { (await getDocs(collection(db, "joinkey"))).docs.forEach(d => { if (d.id === "now") joinPass = d.data().pass || ""; }); } catch { return; }
+  try {
+    const keys = (await getDocs(collection(db, "joinkey"))).docs;
+    keys.forEach(d => { if (d.id === "now") joinPass = d.data().pass || ""; });
+    checkPush(keys.map(d => d.id));   // 기다리지 않음
+  } catch { return; }
   reqStop = onSnapshot(collection(db, "joins"), s => {
     // 암호만 넣고 아직 이름을 안 적은 사람은 빼고 보여 줌
     reqs = s.docs.map(d => ({ uid: d.id, org: d.data().org, name: d.data().name })).filter(r => r.name);
@@ -931,6 +973,7 @@ async function watchReqs() {
 $("reqAll").onclick = () => run(() => acceptReqs(reqs.filter(r => reqRow(r).group.value).map(r => r.uid)));
 $("reqSame").onchange = () => { const id = $("reqSame").value; if (id) reqs.forEach(r => { reqRow(r).group.value = id; }); $("reqSame").value = ""; drawReqs(); };
 $("reqKey").onclick = () => run(setKey);
+$("reqPush").onclick = () => run(togglePush);
 
 /* ---------- 공유 모임: 조정만 함. 일정 내용은 읽어도 화면에 보이지 않음 ---------- */
 async function loadClubs() {
@@ -1216,7 +1259,7 @@ $("send").onclick = () => run(async () => {
 });
 $("talkClose").onclick = closeTalk;
 $("login").onclick = () => run(() => signInWithPopup(auth, new GoogleAuthProvider()));
-$("logout").onclick = () => run(() => signOut(auth));
+$("logout").onclick = () => run(async () => { try { await dropPush(); } catch { } await signOut(auth); });   // 로그아웃한 기기에는 신청 알림도 안 보냄
 addEventListener("beforeunload", e => { if (form && snap() !== before) e.preventDefault(); });
 
 onAuthStateChanged(auth, user => run(async () => {
